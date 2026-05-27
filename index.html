@@ -1,0 +1,1290 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover, maximum-scale=1.0, user-scalable=no">
+    <title>普吉岛端午之旅</title>
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@300;400;500;700&display=swap');
+        * { margin: 0; padding: 0; box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+        :root {
+            --primary: #FF6B9D; --secondary: #C44569; --accent: #FFC937; --ocean: #00B4D8;
+            --dark: #2d3436; --light: #fff5f7; --deep: #1A3A4A;
+            --d1: #E8836E; --d2: #D4A574; --d3: #5B9BD5; --d4: #8B7E74; --d5: #1A3A4A;
+            --text-light: #888;
+        }
+        body { font-family: 'Noto Sans SC', -apple-system, BlinkMacSystemFont, sans-serif; background: var(--light); color: var(--dark); line-height: 1.7; min-height: 100vh; -webkit-font-smoothing: antialiased; -moz-osx-font-smoothing: grayscale; -webkit-overflow-scrolling: touch; overflow-x: hidden; }
+        .hero { background: linear-gradient(135deg, #E8836E 0%, #1A3A4A 100%); color: white; padding: 60px 20px; text-align: center; position: relative; overflow: hidden; }
+        .hero::before { content: ''; position: absolute; top: -50%; left: -50%; width: 200%; height: 200%; background: radial-gradient(circle, rgba(255,255,255,0.1) 0%, transparent 60%); animation: pulse 4s ease-in-out infinite; }
+        @keyframes pulse { 0%, 100% { transform: scale(1); opacity: 0.5; } 50% { transform: scale(1.1); opacity: 0.3; } }
+        .hero h1 { font-size: 2.5rem; font-weight: 700; margin-bottom: 10px; position: relative; }
+        .hero .subtitle { font-size: 1.2rem; opacity: 0.95; margin-bottom: 20px; }
+        .hero .dates { background: rgba(255,255,255,0.2); padding: 10px 25px; border-radius: 30px; display: inline-block; font-weight: 500; backdrop-filter: blur(10px); }
+        .stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 15px; padding: 20px; background: white; margin: -30px 20px 30px; border-radius: 20px; box-shadow: 0 10px 40px rgba(26,58,74,0.15); position: relative; z-index: 10; }
+        .stat { text-align: center; padding: 15px 10px; }
+        .stat-icon { font-size: 2rem; margin-bottom: 5px; }
+        .stat-value { font-size: 1.4rem; font-weight: 700; color: var(--secondary); }
+        .stat-label { font-size: 0.85rem; color: var(--text-light); }
+        .sub-nav { display: flex; padding: 0 20px 15px; overflow-x: auto; gap: 8px; scrollbar-width: none; }
+        .sub-nav::-webkit-scrollbar { display: none; }
+        .sub-nav-btn { padding: 10px 16px; border: 2px solid #eee; background: white; border-radius: 25px; font-size: 0.85rem; font-weight: 600; color: var(--dark); cursor: pointer; white-space: nowrap; transition: all 0.3s; -webkit-tap-highlight-color: transparent; touch-action: manipulation; min-height: 44px; display: inline-flex; align-items: center; }
+        .sub-nav-btn.active-sub { border-color: var(--d1); background: var(--d1); color: white; }
+        .sub-nav-btn[data-day="2"].active-sub { border-color: var(--d2); background: var(--d2); }
+        .sub-nav-btn[data-day="3"].active-sub { border-color: var(--d3); background: var(--d3); }
+        .sub-nav-btn[data-day="4"].active-sub { border-color: var(--d4); background: var(--d4); }
+        .sub-nav-btn[data-day="5"].active-sub { border-color: var(--d5); background: var(--d5); }
+        .tab-content { display: none; padding: 25px 20px; animation: fadeIn 0.4s ease; }
+        .tab-content.active { display: block; }
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+        @keyframes dayFadeIn { from { opacity: 0; transform: translateY(15px); } to { opacity: 1; transform: translateY(0); } }
+        .day-card { background: white; border-radius: 20px; padding: 25px; margin-bottom: 20px; box-shadow: 0 5px 25px rgba(0,0,0,0.05); position: relative; overflow: hidden; transition: all 0.3s; }
+        .day-card[data-day] { display: none; }
+        .day-card[data-day].visible { display: block; }
+        .day-card.hidden-day { display: none !important; }
+        .day-card::before { content: ''; position: absolute; top: 0; left: 0; width: 5px; height: 100%; }
+        .day-card[data-day="1"]::before { background: var(--d1); }
+        .day-card[data-day="2"]::before { background: var(--d2); }
+        .day-card[data-day="3"]::before { background: var(--d3); }
+        .day-card[data-day="4"]::before { background: var(--d4); }
+        .day-card[data-day="5"]::before { background: var(--d5); }
+        .day-header { display: flex; align-items: center; gap: 15px; margin-bottom: 20px; }
+        .day-number { width: 60px; height: 60px; border-radius: 50%; display: flex; align-items: center; justify-content: center; color: white; font-weight: 700; font-size: 1.3rem; flex-shrink: 0; }
+        .day-card[data-day="1"] .day-number { background: var(--d1); }
+        .day-card[data-day="2"] .day-number { background: var(--d2); }
+        .day-card[data-day="3"] .day-number { background: var(--d3); }
+        .day-card[data-day="4"] .day-number { background: var(--d4); }
+        .day-card[data-day="5"] .day-number { background: var(--d5); }
+        .day-info h3 { font-size: 1.3rem; color: var(--dark); margin-bottom: 3px; }
+        .day-info .theme { font-size: 0.9rem; font-weight: 500; margin-bottom: 2px; }
+        .day-card[data-day="1"] .theme { color: var(--d1); }
+        .day-card[data-day="2"] .theme { color: var(--d2); }
+        .day-card[data-day="3"] .theme { color: var(--d3); }
+        .day-card[data-day="4"] .theme { color: var(--d4); }
+        .day-card[data-day="5"] .theme { color: var(--d5); }
+        .day-info .day-date { font-size: 0.8rem; color: var(--text-light); }
+        .timeline { position: relative; padding-left: 30px; }
+        .timeline::before { content: ''; position: absolute; left: 8px; top: 0; bottom: 0; width: 2px; background: linear-gradient(to bottom, var(--d1), var(--d2), var(--d3), var(--d4), var(--d5)); }
+        .timeline-item { position: relative; padding-bottom: 20px; cursor: pointer; transition: background 0.2s; border-radius: 8px; padding-right: 8px; }
+        .timeline-item:hover { background: #f9f9f9; }
+        .timeline-item::before { content: ''; position: absolute; left: -26px; top: 5px; width: 12px; height: 12px; background: var(--d1); border-radius: 50%; border: 3px solid white; box-shadow: 0 0 0 3px var(--d1); }
+        .day-card[data-day="2"] .timeline-item::before { background: var(--d2); box-shadow: 0 0 0 3px var(--d2); }
+        .day-card[data-day="3"] .timeline-item::before { background: var(--d3); box-shadow: 0 0 0 3px var(--d3); }
+        .day-card[data-day="4"] .timeline-item::before { background: var(--d4); box-shadow: 0 0 0 3px var(--d4); }
+        .day-card[data-day="5"] .timeline-item::before { background: var(--d5); box-shadow: 0 0 0 3px var(--d5); }
+        .time { font-size: 0.85rem; color: var(--ocean); font-weight: 600; margin-bottom: 5px; }
+        .activity { font-weight: 600; font-size: 1.05rem; color: var(--dark); margin-bottom: 5px; display: flex; align-items: center; gap: 8px; }
+        .activity .map-hint { font-size: 0.75rem; color: #aaa; opacity: 0; transition: opacity 0.2s; }
+        .timeline-item:hover .map-hint { opacity: 1; color: var(--d3); }
+        .activity-desc { font-size: 0.9rem; color: #666; line-height: 1.6; }
+        .kinn-spot { background: linear-gradient(135deg, #fff5f7 0%, #ffeef2 100%); border: 1px solid var(--primary); border-radius: 15px; padding: 15px; margin-top: 15px; }
+        .kinn-spot-title { color: var(--primary); font-weight: 600; font-size: 0.9rem; margin-bottom: 8px; display: flex; align-items: center; gap: 8px; }
+        .kinn-spot-content { font-size: 0.9rem; color: #555; }
+        .route-strip { background: #f8f9fa; border-radius: 12px; padding: 18px 15px; margin: 15px 0; overflow-x: auto; white-space: nowrap; }
+        .route-strip-inner { display: flex; align-items: flex-start; gap: 0; min-width: max-content; }
+        .route-node { display: inline-flex; flex-direction: column; align-items: center; text-align: center; min-width: 70px; }
+        .route-node-dot { width: 14px; height: 14px; border-radius: 50%; margin-bottom: 6px; border: 2px solid white; box-shadow: 0 1px 3px rgba(0,0,0,0.2); }
+        .route-node-label { font-size: 0.78rem; font-weight: 600; color: var(--dark); max-width: 80px; word-break: keep-all; }
+        .route-arrow-wrap { display: flex; flex-direction: column; align-items: center; justify-content: flex-start; padding-top: 4px; min-width: 70px; }
+        .route-arrow-line { width: 40px; height: 2px; background: #ccc; position: relative; }
+        .route-arrow-line::after { content: ''; position: absolute; right: -4px; top: -4px; width: 0; height: 0; border-left: 8px solid #ccc; border-top: 5px solid transparent; border-bottom: 5px solid transparent; }
+        .route-transport { font-size: 0.7rem; color: var(--text-light); margin-top: 3px; white-space: nowrap; }
+        .day-route-map { height: 220px; width: 100%; border-radius: 12px; margin-top: 15px; }
+        .budget-section { background: white; border-radius: 20px; padding: 25px; margin-bottom: 20px; }
+        .budget-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; }
+        .budget-total { text-align: right; }
+        .budget-total .label { font-size: 0.9rem; color: var(--text-light); }
+        .budget-total .amount { font-size: 1.8rem; font-weight: 700; color: var(--secondary); }
+        .budget-item { display: flex; justify-content: space-between; align-items: center; padding: 12px 0; border-bottom: 1px dashed #eee; }
+        .budget-item:last-child { border-bottom: none; }
+        .budget-item .name { flex: 1; }
+        .budget-item .cost { font-weight: 600; color: var(--dark); }
+        .map-container { border-radius: 20px; overflow: hidden; box-shadow: 0 5px 25px rgba(0,0,0,0.1); margin-bottom: 20px; }
+        #overview-map { height: 400px; width: 100%; }
+        .section-title { font-size: 1.5rem; font-weight: 700; margin-bottom: 20px; display: flex; align-items: center; gap: 10px; color: var(--deep); }
+        .tips-card { background: linear-gradient(135deg, #E8F6FA 0%, #F0F8FF 100%); border-radius: 20px; padding: 25px; margin-bottom: 20px; }
+        .tip-item { display: flex; gap: 15px; padding: 12px 0; border-bottom: 1px solid rgba(0,180,216,0.2); }
+        .tip-item:last-child { border-bottom: none; }
+        .tip-icon { font-size: 1.5rem; flex-shrink: 0; }
+        .tip-content h4 { font-size: 1rem; color: var(--dark); margin-bottom: 3px; }
+        .tip-content p { font-size: 0.9rem; color: #666; }
+        .hotel-card { background: white; border-radius: 20px; padding: 20px; margin-bottom: 15px; box-shadow: 0 5px 20px rgba(0,0,0,0.05); }
+        .hotel-card h4 { color: var(--secondary); margin-bottom: 10px; font-size: 1.1rem; }
+        .hotel-card p { font-size: 0.95rem; color: #666; margin-bottom: 8px; }
+        .spots-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 20px; margin-top: 20px; }
+        .spot-card { background: white; border-radius: 20px; overflow: hidden; box-shadow: 0 5px 25px rgba(0,0,0,0.08); transition: transform 0.3s; }
+        .spot-card:hover { transform: translateY(-5px); }
+        .spot-img { height: 160px; background: linear-gradient(135deg, var(--primary) 0%, var(--secondary) 100%); display: flex; align-items: center; justify-content: center; font-size: 4rem; }
+        .spot-info { padding: 20px; }
+        .spot-info h4 { color: var(--dark); margin-bottom: 8px; font-size: 1.1rem; }
+        .spot-info p { font-size: 0.9rem; color: #666; margin-bottom: 10px; }
+        .spot-tag { display: inline-block; background: var(--light); color: var(--primary); padding: 5px 12px; border-radius: 20px; font-size: 0.8rem; font-weight: 500; }
+        .gm-link { color: #4285F4; text-decoration: underline; font-size: 0.85rem; }
+        footer { background: var(--dark); color: white; text-align: center; padding: 40px 20px; margin-top: 40px; }
+        footer .heart { color: var(--primary); animation: heartbeat 1s infinite; }
+        @keyframes heartbeat { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.2); } }
+        footer p { opacity: 0.8; font-size: 0.9rem; }
+        .nav-bottom { position: fixed; bottom: 0; left: 0; right: 0; background: white; padding: 10px 10px; padding-bottom: calc(10px + env(safe-area-inset-bottom, 0px)); display: flex; justify-content: space-around; box-shadow: 0 -5px 20px rgba(0,0,0,0.1); z-index: 1000; }
+        .nav-bottom button { background: none; border: none; padding: 8px 10px; font-size: 0.8rem; color: var(--text-light); cursor: pointer; display: flex; flex-direction: column; align-items: center; gap: 3px; flex: 1; -webkit-tap-highlight-color: transparent; touch-action: manipulation; min-height: 44px; justify-content: center; }
+        .nav-bottom button.active { color: var(--primary); }
+        .nav-bottom button .icon { font-size: 1.2rem; }
+        .content-wrap { padding-bottom: 80px; }
+        .legend { display: flex; flex-wrap: wrap; gap: 15px; margin-top: 15px; font-size: 0.85rem; }
+        .legend-item { display: flex; align-items: center; gap: 8px; }
+        .legend-dot { width: 12px; height: 12px; border-radius: 50%; }
+        .collapsible { background: white; border-radius: 15px; margin-bottom: 10px; overflow: hidden; box-shadow: 0 2px 10px rgba(0,0,0,0.05); }
+        .collapsible-header { padding: 15px 20px; display: flex; justify-content: space-between; align-items: center; cursor: pointer; font-weight: 600; }
+        .collapsible-header .arrow { transition: transform 0.3s; }
+        .collapsible.open .arrow { transform: rotate(180deg); }
+        .collapsible-content { max-height: 0; overflow: hidden; transition: max-height 0.3s ease; }
+        .collapsible.open .collapsible-content { max-height: 3000px; }
+        .collapsible-inner { padding: 0 20px 15px; font-size: 0.95rem; color: #666; }
+        .map-sub-nav { display: flex; gap: 8px; margin-bottom: 15px; flex-wrap: wrap; }
+        .map-sub-nav-btn { padding: 8px 14px; border: 2px solid #eee; background: white; border-radius: 20px; font-size: 0.82rem; font-weight: 600; cursor: pointer; transition: all 0.3s; -webkit-tap-highlight-color: transparent; touch-action: manipulation; min-height: 44px; display: inline-flex; align-items: center; }
+        .map-sub-nav-btn.active-map { color: white; }
+        .map-sub-nav-btn[data-map-day="all"].active-map { border-color: var(--deep); background: var(--deep); }
+        .map-sub-nav-btn[data-map-day="1"].active-map { border-color: var(--d1); background: var(--d1); }
+        .map-sub-nav-btn[data-map-day="2"].active-map { border-color: var(--d2); background: var(--d2); }
+        .map-sub-nav-btn[data-map-day="3"].active-map { border-color: var(--d3); background: var(--d3); }
+        .map-sub-nav-btn[data-map-day="4"].active-map { border-color: var(--d4); background: var(--d4); }
+        .map-sub-nav-btn[data-map-day="5"].active-map { border-color: var(--d5); background: var(--d5); }
+        .map-route-strip { display: flex; align-items: center; gap: 6px; padding: 8px 16px; margin-bottom: 12px; background: rgba(255,255,255,0.85); border-radius: 14px; overflow-x: auto; white-space: nowrap; font-size: 0.78rem; color: #555; border: 1px solid rgba(0,180,216,0.12); box-shadow: 0 1px 4px rgba(0,0,0,0.04); scrollbar-width: none; -ms-overflow-style: none; -webkit-overflow-scrolling: touch; }
+        .map-route-strip::-webkit-scrollbar { display: none; }
+        .map-route-strip .rs-loc { cursor: pointer; font-weight: 600; color: var(--deep); transition: color 0.2s; flex-shrink: 0; padding: 2px 6px; border-radius: 10px; -webkit-tap-highlight-color: transparent; touch-action: manipulation; min-height: 30px; display: inline-flex; align-items: center; }
+        .map-route-strip .rs-loc:hover { color: #00b4d8; background: rgba(0,180,216,0.08); }
+        .map-route-strip .rs-arrow { color: #ccc; flex-shrink: 0; font-size: 0.7rem; }
+        .map-route-strip .rs-day-label { font-weight: 700; color: #fff; padding: 2px 10px; border-radius: 12px; font-size: 0.72rem; flex-shrink: 0; margin-right: 4px; }
+        #back-to-top { position: fixed; bottom: 90px; right: 20px; width: 44px; height: 44px; background: var(--deep); color: white; border: none; border-radius: 50%; font-size: 1.2rem; cursor: pointer; z-index: 999; opacity: 0; transition: opacity 0.3s; box-shadow: 0 3px 12px rgba(0,0,0,0.2); }
+        #back-to-top.show { opacity: 1; }
+        .tips-table { width: 100%; border-collapse: collapse; font-size: 0.9rem; }
+        .tips-table th, .tips-table td { padding: 8px 12px; border-bottom: 1px solid #eee; text-align: left; }
+        .tips-table th { background: #f8f9fa; font-weight: 600; }
+        .progress-bar-wrap { background: #eee; border-radius: 10px; height: 8px; margin: 10px 0 20px; overflow: hidden; }
+        .progress-bar-fill { height: 100%; border-radius: 10px; background: linear-gradient(90deg, var(--d1), var(--d2), var(--d3), var(--d4), var(--d5)); width: 0%; transition: width 0.5s ease; }
+        .day-card[data-day="1"].visible ~ .progress-bar-wrap .progress-bar-fill { width: 20%; }
+        @media print { .nav-bottom, #back-to-top, .sub-nav, .map-sub-nav { display: none !important; } .day-card { break-inside: avoid; } .content-wrap { padding-bottom: 0; } }
+        @media (max-width: 768px) {
+            .hero { padding-top: calc(60px + env(safe-area-inset-top, 0px)); }
+            .hero h1 { font-size: 2rem; }
+            .hero .subtitle { font-size: 1rem; }
+            .hero .dates { font-size: 0.85rem; }
+            .stats { margin: -30px 10px 30px; padding: 15px; gap: 10px; }
+            .tab-content { padding: 20px 15px; }
+            .day-header { flex-direction: column; gap: 8px; }
+            .day-route-map { height: 180px; }
+            .spots-grid { grid-template-columns: 1fr; }
+            .nav-bottom button { font-size: 0.65rem; padding: 6px 4px; }
+            .nav-bottom button .icon { font-size: 0.9rem; }
+            .map-sub-nav-btn { padding: 6px 10px; font-size: 0.75rem; min-height: 38px; }
+            .sub-nav-btn { padding: 8px 12px; font-size: 0.78rem; min-height: 38px; }
+            .section-title { font-size: 1.3rem; }
+            .collapsible-header { font-size: 0.9rem; padding: 12px 16px; }
+            .budget-total .amount { font-size: 1.5rem; }
+            .map-route-strip { padding: 6px 12px; font-size: 0.72rem; gap: 4px; }
+            .rs-day-btn, .rs-day-label { padding: 2px 8px; font-size: 0.7rem; }
+        }
+        /* Custom zoom buttons */
+        .custom-zoom { position: absolute; top: 10px; left: 10px; z-index: 1001; display: flex; flex-direction: column; gap: 4px; }
+        .custom-zoom-btn { width: 40px; height: 40px; border-radius: 50%; background: rgba(255,255,255,0.9); border: 2px solid rgba(0,0,0,0.15); font-size: 1.3rem; font-weight: 700; color: var(--deep); cursor: pointer; display: flex; align-items: center; justify-content: center; box-shadow: 0 2px 8px rgba(0,0,0,0.12); transition: all 0.2s; -webkit-tap-highlight-color: transparent; touch-action: manipulation; line-height: 1; backdrop-filter: blur(6px); }
+        .custom-zoom-btn:hover { background: #fff; border-color: rgba(0,0,0,0.3); box-shadow: 0 3px 12px rgba(0,0,0,0.18); transform: scale(1.05); }
+        .custom-zoom-btn:active { transform: scale(0.95); background: #f0f0f0; }
+    </style>
+</head>
+<body>
+    <div class="hero">
+        <h1>普吉岛端午之旅</h1>
+        <p class="subtitle">和她一起，遇见最美的安达曼海</p>
+        <span class="dates">6/18 - 6/22 · 5天4晚</span>
+    </div>
+
+    <div class="stats">
+        <div class="stat"><div class="stat-icon">💰</div><div class="stat-value">¥10,250</div><div class="stat-label">预算总额</div></div>
+        <div class="stat"><div class="stat-icon">🏨</div><div class="stat-value">¥3,850</div><div class="stat-label">酒店(4晚)</div></div>
+        <div class="stat"><div class="stat-icon">🎯</div><div class="stat-value">100%</div><div class="stat-label">甜蜜指数</div></div>
+    </div>
+
+    <div class="content-wrap">
+
+        <!-- ========== 行程安排 ========== -->
+        <div id="itinerary" class="tab-content active">
+
+            <!-- 行程二级导航 -->
+            <div class="sub-nav">
+                <button class="sub-nav-btn active-sub" data-day="1">Day1 · 抵达</button>
+                <button class="sub-nav-btn" data-day="2">Day2 · 海滩</button>
+                <button class="sub-nav-btn" data-day="3">Day3 · 追星</button>
+                <button class="sub-nav-btn" data-day="4">Day4 · 周日</button>
+                <button class="sub-nav-btn" data-day="5">Day5 · 返程</button>
+            </div>
+
+            <!-- 行程信息摘要 -->
+            <div class="collapsible open" onclick="toggleCollapse(this)" style="margin-bottom:20px;">
+                <div class="collapsible-header"><span>✈️ 机票 & 酒店信息（点击展开/收起）</span><span class="arrow">▼</span></div>
+                <div class="collapsible-content"><div class="collapsible-inner" style="padding:0;">
+                    <div class="day-card" style="display:block;margin-bottom:10px;box-shadow:none;">
+                        <div class="day-header">
+                            <div class="day-number" style="background:var(--d3);">✈️</div>
+                            <div class="day-info">
+                                <h3>机票信息</h3>
+                                <span class="theme" style="color:var(--d3);">已确认行程</span>
+                            </div>
+                        </div>
+                        <div class="timeline">
+                            <div class="timeline-item" style="cursor:default;"><div class="time">去程</div><div class="activity">上海 → 普吉岛</div><div class="activity-desc">航班号：<strong>MU8617（实际乘坐：FM831）</strong><br>日期：<strong>2026年6月18日（周四）</strong><br>时间：<strong>18:10（上海浦东T1） → 22:45（普吉国际I）</strong><br>飞行时间：<strong>5小时35分</strong><br>行李额：<strong>手提1件8KG，托运1件23KG</strong></div></div>
+                            <div class="timeline-item" style="cursor:default;"><div class="time">返程</div><div class="activity">普吉岛 → 上海</div><div class="activity-desc">航班号：<strong>9C8522</strong><br>日期：<strong>2026年6月22日（周一）</strong><br>时间：<strong>23:35（普吉国际I） → 06:00+1（上海浦东T2）</strong><br>飞行时间：<strong>5小时25分</strong><br>行李额：<strong>手提1件7KG，托运1件20KG</strong></div></div>
+                        </div>
+                        <div class="kinn-spot" style="margin-top:20px;"><div class="kinn-spot-title">💡 机票小贴士</div><div class="kinn-spot-content">· 建议提前3小时到达机场办理登机<br>· 国际航班行李额一般为20-23kg/人<br>· 带上颈枕和眼罩，长途飞行更舒适<br>· 落地后记得填写入境卡（现在大多可电子填写）</div></div>
+                    </div>
+                    <div class="day-card" style="display:block;box-shadow:none;">
+                        <div class="day-header">
+                            <div class="day-number" style="background:var(--d2);">🏨</div>
+                            <div class="day-info">
+                                <h3>酒店信息 — 卡塔尼海滩度假村</h3>
+                                <span class="theme" style="color:var(--d2);">已确认预订</span>
+                            </div>
+                        </div>
+                        <div class="timeline">
+                            <div class="timeline-item" style="cursor:default;"><div class="time">入住信息</div><div class="activity">卡塔尼海滩度假村</div><div class="activity-desc">入住日期：<strong>2026年6月18日（周四）</strong><br>退房日期：<strong>2026年6月22日（周一）</strong><br>入住天数：<strong>4晚</strong> · 入住人数：<strong>2人</strong><br>位置：卡塔海滩，坐标 7.8160, 98.2980 <a href="https://www.google.com/maps?q=7.8160,98.2980" target="_blank" rel="noopener" class="gm-link">Google 地图</a><br>认证：SHA Extra Plus | 设施：泳池 · SPA · 餐厅 · 健身房 · 24小时前台</div></div>
+                        </div>
+                        <div class="kinn-spot" style="margin-top:20px;"><div class="kinn-spot-title">💡 酒店小贴士</div><div class="kinn-spot-content">· 卡塔海滩步行3分钟即达<br>· 卡伦海滩乘车约10分钟 · 芭东约20分钟 · 普吉镇约30分钟<br>· 退房前记得检查行李，不要遗留物品</div></div>
+                    </div>
+                </div></div>
+            </div>
+
+            <!-- Day 1 · 6月18日 周四 — 抵达 · 深夜入住 -->
+            <div class="day-card visible" data-day="1">
+                <div class="day-header">
+                    <div class="day-number">D1</div>
+                    <div class="day-info">
+                        <h3>抵达日 · 深夜入住</h3>
+                        <span class="theme">深夜抵达，养精蓄锐</span>
+                        <span class="day-date">6月18日 周四</span>
+                    </div>
+                </div>
+                <div class="timeline">
+                    <div class="timeline-item" data-lat="8.1119" data-lng="98.3169" data-marker="airport">
+                        <div class="time">18:10 - 22:45</div>
+                        <div class="activity">✈️ 航班 MU8617/FM831 <span class="map-hint">🗺️ 点击查看地图</span></div>
+                        <div class="activity-desc">上海浦东T1 → 普吉国际I，飞行约5小时35分。在飞机上看一部电影，期待即将到来的热带假期～</div>
+                    </div>
+                    <div class="timeline-item" data-lat="7.8160" data-lng="98.2980" data-marker="hotel">
+                        <div class="time">22:45 - 23:45</div>
+                        <div class="activity">🚗 专车接机前往酒店 <span class="map-hint">🗺️ 点击查看地图</span></div>
+                        <div class="activity-desc">机场到卡塔尼海滩度假村约1小时车程。夜晚的普吉岛安静而神秘，摇下车窗感受热带晚风。</div>
+                    </div>
+                    <div class="timeline-item" data-lat="7.8160" data-lng="98.2980" data-marker="hotel">
+                        <div class="time">23:45</div>
+                        <div class="activity">🏨 办理入住，休息</div>
+                        <div class="activity-desc">到达卡塔尼海滩度假村，办理入住。洗个热水澡，早点休息，为明天的海滩之旅养精蓄锐！</div>
+                    </div>
+                </div>
+                <div class="route-strip">
+                    <div class="route-strip-inner">
+                        <div class="route-node"><div class="route-node-dot" style="background:var(--d1);"></div><span class="route-node-label">浦东机场</span></div>
+                        <div class="route-arrow-wrap"><div class="route-arrow-line" style="background:var(--d1);"></div><span class="route-transport">✈️ 飞行 5h35m</span></div>
+                        <div class="route-node"><div class="route-node-dot" style="background:var(--d1);"></div><span class="route-node-label">普吉机场</span></div>
+                        <div class="route-arrow-wrap"><div class="route-arrow-line" style="background:var(--d1);"></div><span class="route-transport">🚗 出租车 约1小时</span></div>
+                        <div class="route-node"><div class="route-node-dot" style="background:var(--d1);"></div><span class="route-node-label">卡塔酒店</span></div>
+                    </div>
+                </div>
+                <div class="day-route-map" id="d1-mini-map"></div>
+            </div>
+
+            <!-- Day 2 · 6月19日 周五 — 海滩浪漫日 -->
+            <div class="day-card" data-day="2">
+                <div class="day-header">
+                    <div class="day-number">D2</div>
+                    <div class="day-info">
+                        <h3>海滩浪漫日</h3>
+                        <span class="theme">卡塔海滩 + 卡伦观景台 + 悬崖餐厅 + SPA</span>
+                        <span class="day-date">6月19日 周五</span>
+                    </div>
+                </div>
+                <div class="timeline">
+                    <div class="timeline-item" data-lat="7.8167" data-lng="98.2967" data-marker="kataBeach">
+                        <div class="time">09:00 - 11:00</div>
+                        <div class="activity">🏖️ 卡塔海滩漫步 <span class="map-hint">🗺️ 点击查看地图</span></div>
+                        <div class="activity-desc">酒店步行3分钟即达私人海滩。清晨的卡塔海滩人少安静，沙质细腻柔软，享受二人世界的宁静时光。</div>
+                    </div>
+                    <div class="timeline-item" data-lat="7.8350" data-lng="98.3050" data-marker="viewpoint">
+                        <div class="time">11:00 - 11:40</div>
+                        <div class="activity">🏞️ 卡伦观景台 <span class="map-hint">🗺️ 点击查看地图</span></div>
+                        <div class="activity-desc">乘车约10分钟到达。俯瞰卡伦、卡塔、芭东三大海滩全景，普吉岛最经典的拍照机位！</div>
+                    </div>
+                    <div class="timeline-item" data-lat="7.8470" data-lng="98.2930" data-marker="cliff">
+                        <div class="time">12:00 - 13:30</div>
+                        <div class="activity">🍽️ 悬崖餐厅午餐 <span class="map-hint">🗺️ 点击查看地图</span></div>
+                        <div class="activity-desc">卡伦附近的悬崖餐厅，面朝安达曼海用餐。推荐泰式海鲜拼盘和椰子冰沙，拍照超级出片！</div>
+                    </div>
+                    <div class="timeline-item" data-lat="7.8160" data-lng="98.2980" data-marker="spa">
+                        <div class="time">14:00 - 16:30</div>
+                        <div class="activity">💆 泰式SPA <span class="map-hint">🗺️ 点击查看地图</span></div>
+                        <div class="activity-desc">回酒店或附近口碑SPA店，享受正宗泰式精油按摩。推荐：Let's Relax Spa 或酒店内SPA中心。</div>
+                    </div>
+                    <div class="timeline-item" data-lat="7.8167" data-lng="98.2967" data-marker="kataSunset">
+                        <div class="time">17:00 - 19:00</div>
+                        <div class="activity">🌅 卡塔海滩日落 <span class="map-hint">🗺️ 点击查看地图</span></div>
+                        <div class="activity-desc">回到卡塔海滩，找一处安静角落，看太阳缓缓沉入安达曼海。这是普吉岛最美的时刻。</div>
+                    </div>
+                    <div class="timeline-item" data-lat="7.8180" data-lng="98.2980" data-marker="kataMarket">
+                        <div class="time">19:30</div>
+                        <div class="activity">🌙 卡塔夜市逛吃 <span class="map-hint">🗺️ 点击查看地图</span></div>
+                        <div class="activity-desc">步行5分钟到卡塔夜市。泰式烤鱼、芒果糯米饭、椰子冰淇淋……用美食结束完美的一天！</div>
+                    </div>
+                </div>
+                <div class="kinn-spot">
+                    <div class="kinn-spot-title">💕 KinnPorsche打卡</div>
+                    <div class="kinn-spot-content"><strong>卡塔海滩</strong> — 剧中海滩场景的灵感来源，洁白的沙滩和碧蓝的海水，拍同款浪漫照片！</div>
+                </div>
+                <div class="route-strip">
+                    <div class="route-strip-inner">
+                        <div class="route-node"><div class="route-node-dot" style="background:var(--d2);"></div><span class="route-node-label">卡塔酒店</span></div>
+                        <div class="route-arrow-wrap"><div class="route-arrow-line" style="background:var(--d2);"></div><span class="route-transport">🚶 步行 3分钟</span></div>
+                        <div class="route-node"><div class="route-node-dot" style="background:var(--d2);"></div><span class="route-node-label">卡塔海滩</span></div>
+                        <div class="route-arrow-wrap"><div class="route-arrow-line" style="background:var(--d2);"></div><span class="route-transport">🚗 出租车 约10分钟</span></div>
+                        <div class="route-node"><div class="route-node-dot" style="background:var(--d2);"></div><span class="route-node-label">卡伦观景台</span></div>
+                        <div class="route-arrow-wrap"><div class="route-arrow-line" style="background:var(--d2);"></div><span class="route-transport">🛵 突突车 约5分钟</span></div>
+                        <div class="route-node"><div class="route-node-dot" style="background:var(--d2);"></div><span class="route-node-label">悬崖餐厅</span></div>
+                        <div class="route-arrow-wrap"><div class="route-arrow-line" style="background:var(--d2);"></div><span class="route-transport">🚗 出租车 约15分钟</span></div>
+                        <div class="route-node"><div class="route-node-dot" style="background:var(--d2);"></div><span class="route-node-label">SPA(酒店)</span></div>
+                        <div class="route-arrow-wrap"><div class="route-arrow-line" style="background:var(--d2);"></div><span class="route-transport">🚶 步行 3分钟</span></div>
+                        <div class="route-node"><div class="route-node-dot" style="background:var(--d2);"></div><span class="route-node-label">卡塔日落</span></div>
+                        <div class="route-arrow-wrap"><div class="route-arrow-line" style="background:var(--d2);"></div><span class="route-transport">🚶 步行 5分钟</span></div>
+                        <div class="route-node"><div class="route-node-dot" style="background:var(--d2);"></div><span class="route-node-label">卡塔夜市</span></div>
+                    </div>
+                </div>
+                <div class="day-route-map" id="d2-mini-map"></div>
+            </div>
+
+            <!-- Day 3 · 6月20日 周六 — 追星日 · 取景地巡礼 -->
+            <div class="day-card" data-day="3">
+                <div class="day-header">
+                    <div class="day-number">D3</div>
+                    <div class="day-info">
+                        <h3>追星日 · 取景地巡礼</h3>
+                        <span class="theme">普吉镇老街 + Rangsit Coffee + 芭东海滩 + 酒吧街</span>
+                        <span class="day-date">6月20日 周六</span>
+                    </div>
+                </div>
+                <div class="timeline">
+                    <div class="timeline-item" data-lat="7.8806" data-lng="98.3922" data-marker="phuketTown">
+                        <div class="time">09:30 - 12:00</div>
+                        <div class="activity">🏘️ 普吉镇老街 <span class="map-hint">🗺️ 点击查看地图</span></div>
+                        <div class="activity-desc">从卡塔酒店乘车约30分钟。色彩斑斓的中葡建筑街道，每一处都是拍照圣地。剧中多个场景在此取景！</div>
+                    </div>
+                    <div class="timeline-item" data-lat="7.8820" data-lng="98.3900" data-marker="rangsit">
+                        <div class="time">12:00 - 13:00</div>
+                        <div class="activity">☕ Rangsit Coffee <span class="map-hint">🗺️ 点击查看地图</span></div>
+                        <div class="activity-desc">普吉镇内步行5分钟。追星人必去的咖啡店！点一杯泰式冰咖啡，get同款剧照。</div>
+                    </div>
+                    <div class="timeline-item" data-lat="7.8947" data-lng="98.2975" data-marker="jungceylon">
+                        <div class="time">14:00 - 17:00</div>
+                        <div class="activity">🛍️ 江西冷购物中心 <span class="map-hint">🗺️ 点击查看地图</span></div>
+                        <div class="activity-desc">从普吉镇乘车约40分钟到芭东。吹着空调逛街，BigC超市采购泰国零食，买防晒和纪念品。</div>
+                    </div>
+                    <div class="timeline-item" data-lat="7.8965" data-lng="98.2965" data-marker="patongBeach">
+                        <div class="time">17:30 - 18:30</div>
+                        <div class="activity">🌅 芭东海滩日落 <span class="map-hint">🗺️ 点击查看地图</span></div>
+                        <div class="activity-desc">步行8分钟从江西冷到芭东海滩。第一季第3集取景地，傍晚时分拍照超级浪漫！</div>
+                    </div>
+                    <div class="timeline-item" data-lat="7.8960" data-lng="98.2950" data-marker="bangla">
+                        <div class="time">19:00 - 21:00</div>
+                        <div class="activity">🌃 芭东酒吧街夜景 <span class="map-hint">🗺️ 点击查看地图</span></div>
+                        <div class="activity-desc">感受普吉岛的夜生活氛围，在外面拍拍照，感受热闹的芭东之夜。不进去酒吧哦～</div>
+                    </div>
+                    <div class="timeline-item" data-lat="7.8160" data-lng="98.2980" data-marker="retHotel">
+                        <div class="time">21:00</div>
+                        <div class="activity">🚗 返回卡塔酒店 <span class="map-hint">🗺️ 点击查看地图</span></div>
+                        <div class="activity-desc">乘车约20分钟回到卡塔尼海滩度假村，结束充实的一天。</div>
+                    </div>
+                </div>
+                <div class="kinn-spot">
+                    <div class="kinn-spot-title">💕 KinnPorsche取景地重点标记</div>
+                    <div class="kinn-spot-content">
+                        <strong>普吉镇老街</strong> — 必去！中葡建筑、五颜六色的房子，每一处都是拍照圣地<br>
+                        <strong>芭东海滩</strong> — 第一季第3集场景之一，傍晚的海滩日落超级美！
+                    </div>
+                </div>
+                <div class="route-strip">
+                    <div class="route-strip-inner">
+                        <div class="route-node"><div class="route-node-dot" style="background:var(--d3);"></div><span class="route-node-label">卡塔酒店</span></div>
+                        <div class="route-arrow-wrap"><div class="route-arrow-line" style="background:var(--d3);"></div><span class="route-transport">🚗 出租车 约30分钟</span></div>
+                        <div class="route-node"><div class="route-node-dot" style="background:var(--d3);"></div><span class="route-node-label">普吉镇</span></div>
+                        <div class="route-arrow-wrap"><div class="route-arrow-line" style="background:var(--d3);"></div><span class="route-transport">🚶 步行 5分钟</span></div>
+                        <div class="route-node"><div class="route-node-dot" style="background:var(--d3);"></div><span class="route-node-label">Rangsit</span></div>
+                        <div class="route-arrow-wrap"><div class="route-arrow-line" style="background:var(--d3);"></div><span class="route-transport">🚗 出租车 约40分钟</span></div>
+                        <div class="route-node"><div class="route-node-dot" style="background:var(--d3);"></div><span class="route-node-label">江西冷</span></div>
+                        <div class="route-arrow-wrap"><div class="route-arrow-line" style="background:var(--d3);"></div><span class="route-transport">🚶 步行 8分钟</span></div>
+                        <div class="route-node"><div class="route-node-dot" style="background:var(--d3);"></div><span class="route-node-label">芭东海滩</span></div>
+                        <div class="route-arrow-wrap"><div class="route-arrow-line" style="background:var(--d3);"></div><span class="route-transport">🚶 步行 5分钟</span></div>
+                        <div class="route-node"><div class="route-node-dot" style="background:var(--d3);"></div><span class="route-node-label">酒吧街</span></div>
+                        <div class="route-arrow-wrap"><div class="route-arrow-line" style="background:var(--d3);"></div><span class="route-transport">🚗 出租车 约20分钟</span></div>
+                        <div class="route-node"><div class="route-node-dot" style="background:var(--d3);"></div><span class="route-node-label">卡塔酒店</span></div>
+                    </div>
+                </div>
+                <div class="day-route-map" id="d3-mini-map"></div>
+            </div>
+
+            <!-- Day 4 · 6月21日 周日 — 周日步行街 · 悠闲探索 -->
+            <div class="day-card" data-day="4">
+                <div class="day-header">
+                    <div class="day-number">D4</div>
+                    <div class="day-info">
+                        <h3>周日步行街 · 悠闲探索</h3>
+                        <span class="theme">酒店泳池 + 普吉镇深度探索 + 周日步行街夜市</span>
+                        <span class="day-date">6月21日 周日</span>
+                    </div>
+                </div>
+                <div class="timeline">
+                    <div class="timeline-item" data-lat="7.8160" data-lng="98.2980" data-marker="hotelD4">
+                        <div class="time">09:00 - 11:00</div>
+                        <div class="activity">🏊 睡到自然醒，酒店泳池享受 <span class="map-hint">🗺️ 点击查看地图</span></div>
+                        <div class="activity-desc">没有闹钟的早晨！在酒店泳池畔悠闲度过，喝杯冰饮，看本好书，享受度假慢时光。</div>
+                    </div>
+                    <div class="timeline-item" data-lat="7.8167" data-lng="98.2967" data-marker="lunchD4">
+                        <div class="time">11:30 - 13:00</div>
+                        <div class="activity">🍜 卡塔海滩附近午餐 <span class="map-hint">🗺️ 点击查看地图</span></div>
+                        <div class="activity-desc">在卡塔海滩附近找一家地道泰餐厅，品尝冬阴功汤和泰式炒河粉。</div>
+                    </div>
+                    <div class="timeline-item" data-lat="7.8806" data-lng="98.3922" data-marker="phuketTownD4">
+                        <div class="time">15:00 - 17:00</div>
+                        <div class="activity">🏛️ 普吉镇深度探索 <span class="map-hint">🗺️ 点击查看地图</span></div>
+                        <div class="activity-desc">乘车约30分钟。泰华博物馆、老街巷弄、隐藏咖啡馆……慢慢走慢慢拍，发现普吉镇的另一面。</div>
+                    </div>
+                    <div class="timeline-item" data-lat="7.8810" data-lng="98.3910" data-marker="sundayMarket">
+                        <div class="time">17:00 - 21:00</div>
+                        <div class="activity">🎭 周日步行街夜市 <span class="map-hint">🗺️ 点击查看地图</span></div>
+                        <div class="activity-desc"><strong>亮点！</strong>Thalang Road 每周日 17:00-22:00 开放。手工艺品、街头美食、现场音乐……普吉岛最热闹的夜市，不容错过！</div>
+                    </div>
+                    <div class="timeline-item" data-lat="7.8160" data-lng="98.2980" data-marker="retHotelD4">
+                        <div class="time">21:00</div>
+                        <div class="activity">🚗 返回卡塔酒店 <span class="map-hint">🗺️ 点击查看地图</span></div>
+                        <div class="activity-desc">乘车约30分钟回到酒店，收拾心情，明天是最后一天了。</div>
+                    </div>
+                </div>
+                <div class="kinn-spot">
+                    <div class="kinn-spot-title">💕 KinnPorsche打卡</div>
+                    <div class="kinn-spot-content"><strong>周日步行街</strong> — 剧中夜市场景的灵感来源！五彩灯笼、街头艺人、地道小吃，仿佛走进剧中的世界。</div>
+                </div>
+                <div class="route-strip">
+                    <div class="route-strip-inner">
+                        <div class="route-node"><div class="route-node-dot" style="background:var(--d4);"></div><span class="route-node-label">卡塔酒店</span></div>
+                        <div class="route-arrow-wrap"><div class="route-arrow-line" style="background:var(--d4);"></div><span class="route-transport">🚗 出租车 约30分钟</span></div>
+                        <div class="route-node"><div class="route-node-dot" style="background:var(--d4);"></div><span class="route-node-label">普吉镇</span></div>
+                        <div class="route-arrow-wrap"><div class="route-arrow-line" style="background:var(--d4);"></div><span class="route-transport">🚶 步行 2分钟</span></div>
+                        <div class="route-node"><div class="route-node-dot" style="background:var(--d4);"></div><span class="route-node-label">周日步行街</span></div>
+                        <div class="route-arrow-wrap"><div class="route-arrow-line" style="background:var(--d4);"></div><span class="route-transport">🚗 出租车 约30分钟</span></div>
+                        <div class="route-node"><div class="route-node-dot" style="background:var(--d4);"></div><span class="route-node-label">卡塔酒店</span></div>
+                    </div>
+                </div>
+                <div class="day-route-map" id="d4-mini-map"></div>
+            </div>
+
+            <!-- Day 5 · 6月22日 周一 — 悠闲日 · 返程 -->
+            <div class="day-card" data-day="5">
+                <div class="day-header">
+                    <div class="day-number">D5</div>
+                    <div class="day-info">
+                        <h3>悠闲日 · 返程</h3>
+                        <span class="theme">退房 + Kingpower免税店 + 普吉镇晚餐 → 机场</span>
+                        <span class="day-date">6月22日 周一</span>
+                    </div>
+                </div>
+                <div class="timeline">
+                    <div class="timeline-item" data-lat="7.8160" data-lng="98.2980" data-marker="hotelD5">
+                        <div class="time">09:00 - 11:00</div>
+                        <div class="activity">🏊 睡到自然醒，酒店最后享受 <span class="map-hint">🗺️ 点击查看地图</span></div>
+                        <div class="activity-desc">最后一个早晨，再去泳池边坐坐，感受卡塔的晨风和阳光。</div>
+                    </div>
+                    <div class="timeline-item" data-lat="7.8160" data-lng="98.2980" data-marker="checkout">
+                        <div class="time">11:00 - 12:00</div>
+                        <div class="activity">🧳 办理退房，寄存行李</div>
+                        <div class="activity-desc">退房后可将行李寄存在前台，轻装出行。航班23:35，白天还有充足时间。</div>
+                    </div>
+                    <div class="timeline-item" data-lat="7.8167" data-lng="98.2967" data-marker="lunchD5">
+                        <div class="time">12:00 - 14:00</div>
+                        <div class="activity">🍜 最后的泰餐 <span class="map-hint">🗺️ 点击查看地图</span></div>
+                        <div class="activity-desc">卡塔海滩附近再吃一顿正宗泰南菜：冬阴功汤、绿咖喱、芒果糯米饭……给味蕾留下美好记忆。</div>
+                    </div>
+                    <div class="timeline-item" data-lat="7.8900" data-lng="98.3600" data-marker="kingpower">
+                        <div class="time">14:30 - 17:00</div>
+                        <div class="activity">🛍️ Kingpower免税店 <span class="map-hint">🗺️ 点击查看地图</span></div>
+                        <div class="activity-desc">乘车约30分钟。市区店比机场大，品牌更全。欧莱雅泰国全球最便宜！青草膏、榴莲干、鼻通……伴手礼一站购齐。</div>
+                    </div>
+                    <div class="timeline-item" data-lat="7.8806" data-lng="98.3922" data-marker="dinnerD5">
+                        <div class="time">18:00 - 19:30</div>
+                        <div class="activity">🍽️ 普吉镇晚餐 <span class="map-hint">🗺️ 点击查看地图</span></div>
+                        <div class="activity-desc">从Kingpower顺路到普吉镇，吃一顿告别晚餐。推荐 Raya Restaurant 的泰南菜。</div>
+                    </div>
+                    <div class="timeline-item" data-lat="8.1119" data-lng="98.3169" data-marker="airportD5">
+                        <div class="time">19:30 - 21:00</div>
+                        <div class="activity">🚗 前往机场 <span class="map-hint">🗺️ 点击查看地图</span></div>
+                        <div class="activity-desc">约1小时车程。21:00前抵达机场，办理登机手续。</div>
+                    </div>
+                    <div class="timeline-item" data-lat="8.1119" data-lng="98.3169" data-marker="airportD5b">
+                        <div class="time">23:35</div>
+                        <div class="activity">✈️ 航班 9C8522 起飞</div>
+                        <div class="activity-desc">普吉 → 上海浦东，带着满满的美好回忆回家～下次见，普吉岛！</div>
+                    </div>
+                </div>
+                <div class="route-strip">
+                    <div class="route-strip-inner">
+                        <div class="route-node"><div class="route-node-dot" style="background:var(--d5);"></div><span class="route-node-label">卡塔酒店</span></div>
+                        <div class="route-arrow-wrap"><div class="route-arrow-line" style="background:var(--d5);"></div><span class="route-transport">🚗 出租车 约30分钟</span></div>
+                        <div class="route-node"><div class="route-node-dot" style="background:var(--d5);"></div><span class="route-node-label">Kingpower</span></div>
+                        <div class="route-arrow-wrap"><div class="route-arrow-line" style="background:var(--d5);"></div><span class="route-transport">🚗 出租车 约15分钟</span></div>
+                        <div class="route-node"><div class="route-node-dot" style="background:var(--d5);"></div><span class="route-node-label">普吉镇晚餐</span></div>
+                        <div class="route-arrow-wrap"><div class="route-arrow-line" style="background:var(--d5);"></div><span class="route-transport">🚗 出租车 约1小时</span></div>
+                        <div class="route-node"><div class="route-node-dot" style="background:var(--d5);"></div><span class="route-node-label">普吉机场</span></div>
+                    </div>
+                </div>
+                <div class="day-route-map" id="d5-mini-map"></div>
+            </div>
+
+            <!-- 进度条 -->
+            <div class="progress-bar-wrap"><div class="progress-bar-fill" style="width:0%;"></div></div>
+            <p style="text-align:center;color:var(--text-light);font-size:0.85rem;">5天行程 · 点击上方按钮切换</p>
+        </div>
+
+        <!-- ========== 机票酒店 ========== -->
+        <div id="flights" class="tab-content" style="display:none;"></div>
+
+        <!-- ========== 互动地图 ========== -->
+        <div id="map-tab" class="tab-content">
+            <h2 class="section-title">🗺️ 行程互动地图</h2>
+            <p style="color:#666;margin-bottom:15px;font-size:0.95rem;">点击标记查看详细位置，切换天数查看每日路线</p>
+            <div class="map-sub-nav">
+                <button class="map-sub-nav-btn active-map" data-map-day="all">全部概览</button>
+                <button class="map-sub-nav-btn" data-map-day="1">Day1</button>
+                <button class="map-sub-nav-btn" data-map-day="2">Day2</button>
+                <button class="map-sub-nav-btn" data-map-day="3">Day3</button>
+                <button class="map-sub-nav-btn" data-map-day="4">Day4</button>
+                <button class="map-sub-nav-btn" data-map-day="5">Day5</button>
+            </div>
+            <div class="map-route-strip" id="map-route-strip"></div>
+            <div class="map-container"><div id="overview-map"><div class="custom-zoom"><button class="custom-zoom-btn" id="zoom-in-btn" title="放大">+</button><button class="custom-zoom-btn" id="zoom-out-btn" title="缩小">−</button></div></div></div>
+            <div class="legend">
+                <div class="legend-item"><span class="legend-dot" style="background:var(--d1);"></span> Day1 抵达</div>
+                <div class="legend-item"><span class="legend-dot" style="background:var(--d2);"></span> Day2 海滩</div>
+                <div class="legend-item"><span class="legend-dot" style="background:var(--d3);"></span> Day3 追星</div>
+                <div class="legend-item"><span class="legend-dot" style="background:var(--d4);"></span> Day4 周日</div>
+                <div class="legend-item"><span class="legend-dot" style="background:var(--d5);"></span> Day5 返程</div>
+            </div>
+        </div>
+
+        <!-- ========== 追星打卡 ========== -->
+        <div id="kinn" class="tab-content">
+            <h2 class="section-title">💕 KinnPorsche 追星打卡地</h2>
+            <p style="color:#666;margin-bottom:20px;">作为《KinnPorsche》的狂热粉丝，这些取景地一定不能错过！</p>
+            <div class="spots-grid">
+                <div class="spot-card"><div class="spot-img">🏘️</div><div class="spot-info"><h4>普吉镇老街</h4><p>色彩缤纷的中葡建筑，剧中多个场景取景地。漫步其中仿佛穿越到戏里</p><span class="spot-tag">必打卡 · D3</span><div style="margin-top:8px;"><a href="https://www.google.com/maps?q=7.8806,98.3922" target="_blank" rel="noopener" class="gm-link">Google 地图</a></div></div></div>
+                <div class="spot-card"><div class="spot-img">☕</div><div class="spot-info"><h4>Rangsit Coffee</h4><p>剧组常去的咖啡店，剧中多次出现。点一杯泰式冰咖啡，get同款剧照</p><span class="spot-tag">咖啡时光 · D3</span></div></div>
+                <div class="spot-card"><div class="spot-img">🏖️</div><div class="spot-info"><h4>芭东海滩</h4><p>第一季第3集取景地，傍晚日落时分拍照超级浪漫，出片率100%</p><span class="spot-tag">日落绝了 · D3</span><div style="margin-top:8px;"><a href="https://www.google.com/maps?q=7.8965,98.2965" target="_blank" rel="noopener" class="gm-link">Google 地图</a></div></div></div>
+                <div class="spot-card"><div class="spot-img">🏖️</div><div class="spot-info"><h4>卡塔海滩</h4><p>剧中海滩场景灵感来源，洁白沙滩和碧蓝海水，酒店旁每日可达</p><span class="spot-tag">酒店旁 · D2</span><div style="margin-top:8px;"><a href="https://www.google.com/maps?q=7.8167,98.2967" target="_blank" rel="noopener" class="gm-link">Google 地图</a></div></div></div>
+                <div class="spot-card"><div class="spot-img">🎭</div><div class="spot-info"><h4>周日步行街</h4><p>剧中夜市场景灵感来源！五彩灯笼、街头艺人、地道小吃，每周日17:00-22:00开放</p><span class="spot-tag">周日限定 · D4</span><div style="margin-top:8px;"><a href="https://www.google.com/maps?q=7.8810,98.3910" target="_blank" rel="noopener" class="gm-link">Google 地图</a></div></div></div>
+                <div class="spot-card"><div class="spot-img">🌅</div><div class="spot-info"><h4>卡伦观景台</h4><p>俯瞰三大海滩全景，剧中航拍镜头取景地，风景超震撼</p><span class="spot-tag">风景绝佳 · D2</span><div style="margin-top:8px;"><a href="https://www.google.com/maps?q=7.8350,98.3050" target="_blank" rel="noopener" class="gm-link">Google 地图</a></div></div></div>
+                <div class="spot-card"><div class="spot-img">🌿</div><div class="spot-info"><h4>普吉蓝峡谷餐厅</h4><p>剧中出现的高级餐厅，环境优美，适合情侣约会+打卡</p><span class="spot-tag">约会推荐</span></div></div>
+                <div class="spot-card"><div class="spot-img">🏨</div><div class="spot-info"><h4>卡塔尼海滩度假村</h4><p>酒店本身就有绝美私人海滩！蜿蜒沙滩、泰式风格建筑，随便一拍都是大片</p><span class="spot-tag">酒店即景点</span><div style="margin-top:8px;"><a href="https://www.google.com/maps?q=7.8160,98.2980" target="_blank" rel="noopener" class="gm-link">Google 地图</a></div></div></div>
+            </div>
+            <div class="tips-card" style="margin-top:25px;">
+                <h3 style="margin-bottom:15px;color:var(--deep);">📸 拍照小技巧</h3>
+                <div class="tip-item"><div class="tip-icon">🌅</div><div class="tip-content"><h4>黄金时间</h4><p>日出后1小时或日落前1小时，光线最柔和</p></div></div>
+                <div class="tip-item"><div class="tip-icon">👗</div><div class="tip-content"><h4>穿搭建议</h4><p>浅色或亮色衣服，在彩色建筑前更出片；备一套泰式风格的裙子</p></div></div>
+                <div class="tip-item"><div class="tip-icon">📱</div><div class="tip-content"><h4>拍照姿势</h4><p>假装看远处、靠在墙边、拿着咖啡摆拍，更自然</p></div></div>
+            </div>
+        </div>
+
+        <!-- ========== 预算清单 ========== -->
+        <div id="budget" class="tab-content">
+            <div class="budget-section">
+                <div class="budget-header">
+                    <div><h3 style="color:var(--deep);">💰 预算总览</h3><p style="color:var(--text-light);font-size:0.85rem;">*已包含机票</p></div>
+                    <div class="budget-total"><div class="label">总预算</div><div class="amount">¥10,250</div></div>
+                </div>
+            </div>
+            <div class="budget-section">
+                <h3 style="margin-bottom:15px;color:var(--deep);">📋 详细预算</h3>
+                <div class="budget-item"><div><span class="name">🏨 酒店 (4晚 · 卡塔尼海滩度假村)</span></div><div class="cost">¥3,850</div></div>
+                <div class="budget-item"><div><span class="name">🍜 餐饮 (5天 · 6/18深夜+6/19-6/22)</span></div><div class="cost">¥2,100</div></div>
+                <div class="budget-item"><div><span class="name">🚗 交通 (接机+送机+日常)</span></div><div class="cost">¥700</div></div>
+                <div class="budget-item"><div><span class="name">💆 SPA按摩</span></div><div class="cost">¥600</div></div>
+                <div class="budget-item"><div><span class="name">🎫 活动体验</span></div><div class="cost">¥500</div></div>
+                <div class="budget-item"><div><span class="name">🛍️ 购物伴手礼</span></div><div class="cost">¥800</div></div>
+                <div class="budget-item"><div><span class="name">📱 通讯/WIFI</span></div><div class="cost">¥100</div></div>
+                <div class="budget-item"><div><span class="name">☂️ 应急备用</span></div><div class="cost">¥600</div></div>
+            </div>
+            <div class="collapsible" onclick="toggleCollapse(this)"><div class="collapsible-header"><span>🍜 每日餐饮预算参考</span><span class="arrow">▼</span></div><div class="collapsible-content"><div class="collapsible-inner"><p><strong>早餐：</strong>酒店含早 或 路边摊 ¥15-30/人</p><p><strong>午餐：</strong>普通餐厅 ¥80-150/人</p><p><strong>下午茶：</strong>咖啡+甜点 ¥60-100/人</p><p><strong>晚餐：</strong>好一点的餐厅 ¥150-300/人</p><p style="margin-top:10px;color:var(--ocean);">💡 小费：不需要强制给小费，但好服务可以给20-50铢</p></div></div></div>
+            <div class="hotel-card" style="margin-top:18px;"><h4>🏨 已确认酒店 — 卡塔尼海滩度假村</h4><p>酒店位于<strong>卡塔海滩</strong>，坐标 7.8160, 98.2980 <a href="https://www.google.com/maps?q=7.8160,98.2980" target="_blank" rel="noopener" class="gm-link">Google 地图</a></p><p>· 卡塔海滩：步行可达 · 卡伦海滩：乘车约10分钟</p><p>· 普吉镇：乘车约30分钟 · 芭东：乘车约20分钟</p><p style="margin-top:8px;">认证：SHA Extra Plus | 设施：泳池 · SPA · 餐厅 · 健身房 · 24小时前台</p></div>
+            <div class="collapsible" onclick="toggleCollapse(this)"><div class="collapsible-header"><span>ℹ️ 信息更新说明</span><span class="arrow">▼</span></div><div class="collapsible-content"><div class="collapsible-inner"><p>本手册信息基于已确认的酒店预订（卡塔尼海滩度假村）、KinnPorsche剧集取景地公开资料及普吉岛旅游常识。</p><p style="margin-top:8px;color:var(--ocean);">💡 建议出行前查看酒店官网、关注泰国旅游局最新政策、使用地图APP确认路线。</p></div></div></div>
+        </div>
+
+        <!-- ========== 旅行攻略 ========== -->
+        <div id="guide" class="tab-content">
+            <h2 class="section-title">📖 每日旅行攻略</h2>
+            <p style="color:#666;margin-bottom:20px;font-size:0.95rem;">从出发前准备到返程，保姆级详细攻略带你无忧出行。</p>
+
+            <!-- 通用攻略 -->
+            <div class="collapsible open" onclick="toggleCollapse(this)" style="margin-bottom:20px;">
+                <div class="collapsible-header" style="background:linear-gradient(135deg,#f0f8ff,#e8f6fa);"><span>📋 通用攻略 — 货币/通讯/紧急联系/必备物品</span><span class="arrow">▼</span></div>
+                <div class="collapsible-content"><div class="collapsible-inner">
+                    <h4 style="color:var(--deep);margin:15px 0 10px;">💱 货币与支付</h4>
+                    <table class="tips-table"><tbody>
+                        <tr><td><strong>汇率参考</strong></td><td>1人民币 ≈ 4.8-5.0泰铢（以实时汇率为准）</td></tr>
+                        <tr><td><strong>换汇建议</strong></td><td>国内换少量够打车用；到普吉后用银联卡ATM取现汇率更优；SuperRich换汇点汇率最优（普吉镇/芭东有门店）</td></tr>
+                        <tr><td><strong>电子支付</strong></td><td>7-11、部分商场餐厅支持支付宝/微信；Grab/Bolt打车绑卡或现金</td></tr>
+                        <tr><td><strong>ATM取现</strong></td><td>每笔泰国银行收220泰铢手续费，建议一次取够</td></tr>
+                        <tr><td><strong>小费文化</strong></td><td>非强制。高档餐厅找零留20-50铢，按摩50-100铢，酒店行李20铢/件</td></tr>
+                    </tbody></table>
+                    <h4 style="color:var(--deep);margin:20px 0 10px;">📱 通讯与网络</h4>
+                    <table class="tips-table"><tbody>
+                        <tr><td><strong>电话卡推荐</strong></td><td>AIS（信号最好）/ TrueMove（性价比高）/ DTAC（便宜），淘宝提前买约30元7天无限流量</td></tr>
+                        <tr><td><strong>机场购买</strong></td><td>普吉机场到达大厅有运营商柜台，价格略高于淘宝但即买即用</td></tr>
+                        <tr><td><strong>必备App</strong></td><td>Grab/Bolt（打车）、Google Maps（导航）、Google Translate（翻译）、Wongnai（泰版大众点评）</td></tr>
+                    </tbody></table>
+                    <h4 style="color:var(--deep);margin:20px 0 10px;">🆘 紧急联系</h4>
+                    <table class="tips-table"><tbody>
+                        <tr><td>🇨🇳 <strong>中国驻普吉领事办公室</strong></td><td>+66-76-304-180（工作日9:00-17:00）</td></tr>
+                        <tr><td>🚔 <strong>泰国报警</strong></td><td>191</td></tr>
+                        <tr><td>👮 <strong>旅游警察（中英文）</strong></td><td>1155</td></tr>
+                        <tr><td>🚑 <strong>急救</strong></td><td>1669</td></tr>
+                        <tr><td>✈️ <strong>普吉国际机场</strong></td><td>+66-76-351-122</td></tr>
+                        <tr><td>🏨 <strong>卡塔尼海滩度假村前台</strong></td><td>保存在手机通讯录！提前邮件确认late check-in</td></tr>
+                    </tbody></table>
+                    <h4 style="color:var(--deep);margin:20px 0 10px;">🎒 必备物品清单</h4>
+                    <table class="tips-table"><thead><tr><th>类别</th><th>物品</th><th>备注</th></tr></thead><tbody>
+                        <tr><td><strong>证件类</strong></td><td>护照、机票行程单、酒店确认单、身份证</td><td>护照有效期6个月以上；行程单和确认单各打印2份</td></tr>
+                        <tr><td><strong>电子类</strong></td><td>手机、充电宝（≤20000mAh）、泰国电话卡、充电器、耳机</td><td>充电宝必须随身携带不可托运</td></tr>
+                        <tr><td><strong>衣物类</strong></td><td>速干T恤×4、短裤×3、泳衣×2、防晒衫、薄外套、拖鞋、运动鞋</td><td>薄外套必备（商场/飞机空调很猛）</td></tr>
+                        <tr><td><strong>护肤类</strong></td><td>SPF50+防晒霜、晒后修复、墨镜、遮阳帽、驱蚊液</td><td>泰国7-11买Soffell驱蚊液（粉色瓶）效果最好</td></tr>
+                        <tr><td><strong>药品类</strong></td><td>肠胃药、创可贴、晕车药、防蚊液、个人常用药</td><td>泰国药店也很多，但常用药自带更方便</td></tr>
+                        <tr><td><strong>其他</strong></td><td>折叠伞、防水袋、一次性马桶垫、湿纸巾</td><td>雨季午后阵雨，折叠伞必备</td></tr>
+                    </tbody></table>
+                </div></div>
+            </div>
+
+            <!-- Day 1 -->
+            <div class="collapsible" onclick="toggleCollapse(this)" style="margin-bottom:15px;">
+                <div class="collapsible-header" style="border-left:5px solid var(--d1);"><span><span style="background:var(--d1);color:#fff;padding:2px 10px;border-radius:10px;margin-right:10px;">Day1</span> 6/18 周四 — 抵达日攻略</span><span class="arrow">▼</span></div>
+                <div class="collapsible-content"><div class="collapsible-inner">
+                    <h4 style="color:var(--d1);margin:10px 0;">🛫 出发前准备</h4>
+                    <p><strong>护照签证：</strong>泰国对中国公民永久免签，停留不超过30天。确保护照有效期6个月以上。</p>
+                    <p><strong>机票行程单打印：</strong>浦东T1 → 普吉岛，建议打印两份（值机柜台可能查看，入境可能抽查）。</p>
+                    <p><strong>酒店确认单打印：</strong>卡塔尼海滩度假村预订确认单打印两份。</p>
+                    <p><strong>入境卡：</strong>泰国已取消纸质入境卡（电子化），无需填写。</p>
+                    <h4 style="color:var(--d1);margin:15px 0 10px;">🎒 随身携带（登机行李）</h4>
+                    <p>充电宝（≤20000mAh，严禁托运）、泰国电话卡/Happy卡（提前淘宝买好，飞机落地换卡）、现金（建议每人换20000泰铢≈4000人民币）、防晒霜（小瓶装≤100ml）、墨镜、薄外套（飞机上冷）、颈枕。</p>
+                    <h4 style="color:var(--d1);margin:15px 0 10px;">🏢 浦东T1国际出发流程</h4>
+                    <p>① 提前3小时到达机场 → ② 值机柜台办理登机+托运行李（行李直挂普吉） → ③ 安检 → ④ 海关出境 → ⑤ 登机口候机。机上会发入境相关材料（部分航班），注意听广播。</p>
+                    <h4 style="color:var(--d1);margin:15px 0 10px;">🛬 抵达普吉机场</h4>
+                    <p><strong>免签通道：</strong>持中国护照走免签通道，出示护照+返程机票即可，通常5-10分钟通关。</p>
+                    <p><strong>取行李：</strong>根据航班号查行李转盘，普吉机场不大，取行李约15-20分钟。</p>
+                    <p><strong>接机：</strong>提前在淘宝/携程预订接机服务（约150-200元人民币，机场到卡塔酒店约1小时车程），出到达大厅找举牌司机。也可以到机场后用Grab/Bolt叫车，约700-900泰铢。</p>
+                    <h4 style="color:var(--d1);margin:15px 0 10px;">🌙 深夜入住卡塔酒店</h4>
+                    <p><strong>酒店前台24小时营业，</strong>提前发邮件告知预计late check-in时间（约22:00-23:00到达）。确认房型：海景大床房。到达后直接前台办理入住，无需担心。</p>
+                </div></div>
+            </div>
+
+            <!-- Day 2 -->
+            <div class="collapsible" onclick="toggleCollapse(this)" style="margin-bottom:15px;">
+                <div class="collapsible-header" style="border-left:5px solid var(--d2);"><span><span style="background:var(--d2);color:#fff;padding:2px 10px;border-radius:10px;margin-right:10px;">Day2</span> 6/19 周五 — 海滩日攻略</span><span class="arrow">▼</span></div>
+                <div class="collapsible-content"><div class="collapsible-inner">
+                    <h4 style="color:var(--d2);margin:10px 0;">🏖️ 卡塔海滩</h4>
+                    <p><strong>最佳游泳区域：</strong>卡塔海滩南端海浪较平静，适合游泳；北端适合冲浪初学者。注意观察<strong>离岸流警示旗</strong>（红色=禁止下水，黄色=谨慎，绿色=安全）。</p>
+                    <p><strong>沙滩椅租赁：</strong>约100泰铢/天，带遮阳伞。可以上午去占位，一整天使用。</p>
+                    <p><strong>水上活动：</strong>冲浪板租赁约200-300泰铢/小时，划艇约300泰铢/小时。</p>
+                    <h4 style="color:var(--d2);margin:15px 0 10px;">🏔️ 卡伦观景台</h4>
+                    <p><strong>最佳拍照时间：</strong>上午10:00前光线好，能看到卡塔、卡伦、小卡塔三大海滩全景。</p>
+                    <p><strong>门票：</strong>免费。有停车场，突突车/摩托车可达。</p>
+                    <p><strong>Tips：</strong>观景台有凉亭可休息，建议停留20-30分钟拍照+看风景。</p>
+                    <h4 style="color:var(--d2);margin:15px 0 10px;">🍽️ 悬崖餐厅推荐</h4>
+                    <table class="tips-table"><thead><tr><th>餐厅</th><th>特色</th><th>人均</th><th>预约</th></tr></thead><tbody>
+                        <tr><td><strong>The Sundeck</strong></td><td>网红日落餐厅，无边泳池+全海景，适合拍照</td><td>300-500铢</td><td>建议提前1天预约</td></tr>
+                        <tr><td><strong>After Beach Bar</strong></td><td>悬崖上的茅草屋酒吧，日落鸡尾酒，氛围超棒</td><td>200-400铢</td><td>无需预约，先到先得</td></tr>
+                        <tr><td><strong>Kata Rocks</strong></td><td>豪华度假村餐厅，高端晚餐，泳池边用餐</td><td>1000-2000铢</td><td>必须提前预约</td></tr>
+                    </tbody></table>
+                    <h4 style="color:var(--d2);margin:15px 0 10px;">💆 SPA推荐</h4>
+                    <p><strong>酒店SPA：</strong>卡塔尼海滩度假村自带SPA中心，泰式按摩约800-1200泰铢/60分钟，精油按摩约1200-1800泰铢/60分钟。住客可能享折扣。</p>
+                    <p><strong>周边口碑店：</strong></p>
+                    <table class="tips-table"><thead><tr><th>店名</th><th>特色</th><th>价格</th></tr></thead><tbody>
+                        <tr><td><strong>Kata Day Spa</strong></td><td>性价比高，环境干净，技师手法专业</td><td>泰式按摩400泰铢/60分钟</td></tr>
+                        <tr><td><strong>Orientala Spa</strong></td><td>环境优雅，精油品牌好，适合情侣</td><td>精油按摩800泰铢/60分钟</td></tr>
+                        <tr><td><strong>Sabai Sabai</strong></td><td>老牌连锁，按摩手法正宗</td><td>泰式按摩350泰铢/60分钟</td></tr>
+                    </tbody></table>
+                    <p style="margin-top:8px;color:var(--ocean);">💡 SPA建议提前1天预约，热门时段（下午3-6点）尤其抢手。</p>
+                    <h4 style="color:var(--d2);margin:15px 0 10px;">🌙 卡塔夜市</h4>
+                    <p><strong>位置：</strong>卡塔海滩主路附近，每晚都有小型夜市。</p>
+                    <p><strong>推荐小吃：</strong>芒果糯米饭（50-80铢）、烤鱿鱼（100-150铢）、香蕉煎饼（40-60铢）、椰子冰淇淋（50铢）、泰式炒河粉（60-80铢）。</p>
+                    <h4 style="color:var(--d2);margin:15px 0 10px;">🚗 交通方式</h4>
+                    <p><strong>突突车：</strong>起步价约200泰铢，可议价。卡塔→卡伦约200铢，卡塔→芭东约400铢。</p>
+                    <p><strong>Grab/Bolt：</strong>Bolt通常比Grab便宜20-30%。卡塔→卡伦约150-200铢，卡塔→普吉镇约300-400铢。</p>
+                    <p><strong>租摩托车：</strong>约200-300铢/天，需押护照或押金。注意泰国靠左行驶，必须戴头盔！</p>
+                </div></div>
+            </div>
+
+            <!-- Day 3 -->
+            <div class="collapsible" onclick="toggleCollapse(this)" style="margin-bottom:15px;">
+                <div class="collapsible-header" style="border-left:5px solid var(--d3);"><span><span style="background:var(--d3);color:#fff;padding:2px 10px;border-radius:10px;margin-right:10px;">Day3</span> 6/20 周六 — 追星日攻略</span><span class="arrow">▼</span></div>
+                <div class="collapsible-content"><div class="collapsible-inner">
+                    <h4 style="color:var(--d3);margin:10px 0;">🏘️ 普吉镇老街</h4>
+                    <p><strong>必逛街道：</strong>Thalang Road（主街，色彩缤纷的中葡建筑，KinnPorsche取景地）、Soi Rommani（小巷子，文艺小店和壁画）。</p>
+                    <p><strong>网红咖啡馆：</strong>The Old Phuket Coffee Station（复古风，适合拍照）、Rush Coffee（极简风，咖啡品质好）。</p>
+                    <p><strong>拍照Tips：</strong>上午光线柔和，彩色建筑前拍照最出片；穿亮色或白色衣服最上镜。</p>
+                    <h4 style="color:var(--d3);margin:15px 0 10px;">☕ Rangsit Coffee — KinnPorsche取景地</h4>
+                    <p><strong>地址：</strong>普吉镇 Thalang Road 附近，具体导航用Google Maps搜"Rangsit Coffee Phuket"。</p>
+                    <p><strong>营业时间：</strong>约9:00-18:00（建议出发前Google确认）。</p>
+                    <p><strong>剧中场景：</strong>KinnPorsche中多处咖啡店场景在此拍摄。点一杯泰式冰咖啡，get同款剧照。</p>
+                    <h4 style="color:var(--d3);margin:15px 0 10px;">🛍️ 芭东江西冷（Jungceylon）</h4>
+                    <p><strong>楼层指南：</strong>G层美食广场+超市，1-2层品牌服饰/化妆品/数码，3层电影院+餐厅。</p>
+                    <p><strong>退税条件：</strong>同一商场单日消费满2000泰铢可退税，结账时出示护照索取PP10退税表。</p>
+                    <p><strong>推荐逛：</strong>Big C超市（买特产零食便宜）、Boots（泰国本土化妆品）、Watsons（护肤品）。</p>
+                    <h4 style="color:var(--d3);margin:15px 0 10px;">🏖️ 芭东海滩 — KinnPorsche打卡</h4>
+                    <p><strong>剧中场景：</strong>第一季第3集海滩场景在芭东海滩取景。傍晚日落时分拍照超浪漫，出片率100%。</p>
+                    <p><strong>最佳拍照点：</strong>芭东海滩南端（人少，背景干净）或中央区标志性芭东牌坊附近。</p>
+                    <h4 style="color:var(--d3);margin:15px 0 10px;">🎶 芭东酒吧街（Bangla Road）</h4>
+                    <p><strong>安全提示：</strong>Bangla Road人多嘈杂，注意保管好财物，女生避免深夜独行。</p>
+                    <p><strong>推荐酒吧：</strong>Illuzion（大型夜店，灯光秀震撼，23:00后入场约300铢/人含一杯酒）、Tiger（老虎主题，门口有老虎雕像拍照）、New York Live Music（现场乐队，氛围轻松）。</p>
+                    <p style="color:#e74c3c;"><strong>⚠ 安全提醒：</strong>饮品不要离开视线，不接受陌生人递来的饮品。回程提前用Grab叫车，不要坐路边无牌黑车。芭东回卡塔约20分钟车程，Grab约250-350铢。</p>
+                </div></div>
+            </div>
+
+            <!-- Day 4 -->
+            <div class="collapsible" onclick="toggleCollapse(this)" style="margin-bottom:15px;">
+                <div class="collapsible-header" style="border-left:5px solid var(--d4);"><span><span style="background:var(--d4);color:#fff;padding:2px 10px;border-radius:10px;margin-right:10px;">Day4</span> 6/21 周日 — 周日步行街攻略</span><span class="arrow">▼</span></div>
+                <div class="collapsible-content"><div class="collapsible-inner">
+                    <h4 style="color:var(--d4);margin:10px 0;">🎪 周日步行街（Sunday Walking Street）</h4>
+                    <p><strong>开放时间：</strong>每周日 17:00-22:00（准时开始，建议16:30就到附近逛）。</p>
+                    <p><strong>路段：</strong>Thalang Road 全线封路，从普吉镇中心延伸约500米。整条街变身步行夜市。</p>
+                    <p><strong>必逛摊位类型：</strong>手工艺品（手工皂、木雕、泰丝围巾）、文创小物（明信片、手绘地图、独立设计师饰品）、街头艺人表演（吉他弹唱、泰式传统舞蹈）。</p>
+                    <h4 style="color:var(--d4);margin:15px 0 10px;">🍢 周日限定小吃攻略</h4>
+                    <table class="tips-table"><thead><tr><th>小吃</th><th>价格</th><th>推荐理由</th></tr></thead><tbody>
+                        <tr><td><strong>泰式烤猪肉串 (Moo Ping)</strong></td><td>10-20铢/串</td><td>周日步行街招牌，炭火现烤，香甜多汁</td></tr>
+                        <tr><td><strong>椰子布丁 (Khanom Krok)</strong></td><td>30-50铢/份</td><td>小椰子壳装的椰奶布丁，热乎乎的超好吃</td></tr>
+                        <tr><td><strong>炸春卷 (Por Pia Tod)</strong></td><td>20-40铢/份</td><td>外酥里嫩，蘸甜辣酱一绝</td></tr>
+                        <tr><td><strong>芒果糯米饭</strong></td><td>50-80铢/份</td><td>周日限定版，有的摊位配彩色糯米</td></tr>
+                        <tr><td><strong>泰式冰奶茶</strong></td><td>30-50铢/杯</td><td>手拉茶，比7-11好喝太多</td></tr>
+                        <tr><td><strong>蝶豆花柠檬汁</strong></td><td>30-40铢/杯</td><td>梦幻紫色饮品，拍照好看又好喝</td></tr>
+                    </tbody></table>
+                    <h4 style="color:var(--d4);margin:15px 0 10px;">🏛️ 泰华博物馆</h4>
+                    <p><strong>位置：</strong>普吉镇 Krabi Road，步行街入口附近。</p>
+                    <p><strong>门票：</strong>约200泰铢/人。</p>
+                    <p><strong>开放时间：</strong>约9:00-17:00（建议步行街开始前顺路参观，16:00前入场）。</p>
+                    <p><strong>看点：</strong>了解普吉岛华人移民历史，建筑本身就是一座漂亮的中葡风格老宅。</p>
+                    <h4 style="color:var(--d4);margin:15px 0 10px;">🚗 周日交通注意</h4>
+                    <p>Thalang Road及周边多条道路17:00起封路，开车/打车只能到附近停车场步行进入。回程Grab约250-350铢回到卡塔酒店。周日Grab车辆较多，等车约5-10分钟。</p>
+                </div></div>
+            </div>
+
+            <!-- Day 5 -->
+            <div class="collapsible" onclick="toggleCollapse(this)" style="margin-bottom:15px;">
+                <div class="collapsible-header" style="border-left:5px solid var(--d5);"><span><span style="background:var(--d5);color:#fff;padding:2px 10px;border-radius:10px;margin-right:10px;">Day5</span> 6/22 周一 — 返程日攻略</span><span class="arrow">▼</span></div>
+                <div class="collapsible-content"><div class="collapsible-inner">
+                    <h4 style="color:var(--d5);margin:10px 0;">🏨 退房流程</h4>
+                    <p><strong>Check-out时间：</strong>通常12:00前退房。如需延迟退房，提前一天向前台申请（费用约500-1000泰铢/小时，视房态）。</p>
+                    <p><strong>行李寄存：</strong>退房后可将行李免费寄存前台，出去逛完再回来取。</p>
+                    <p><strong>查房：</strong>退房时前台会查房（约5-10分钟），确认无误后退还押金（如有）。</p>
+                    <h4 style="color:var(--d5);margin:15px 0 10px;">🛍️ Kingpower 免税店攻略</h4>
+                    <table class="tips-table"><thead><tr><th>对比项</th><th>市区店（普吉镇）</th><th>机场店</th></tr></thead><tbody>
+                        <tr><td><strong>规模</strong></td><td>大，品牌全</td><td>小，品类有限</td></tr>
+                        <tr><td><strong>购物方式</strong></td><td>选购→机场提货</td><td>即买即拿（需托运）</td></tr>
+                        <tr><td><strong>免费送机</strong></td><td>提供（需预约）</td><td>不适用</td></tr>
+                    </tbody></table>
+                    <p><strong>注册流程：</strong>到店后先去服务台凭护照+航班信息注册会员，领取购物卡。</p>
+                    <p><strong>推荐购买：</strong>欧莱雅（泰国全球最便宜！面霜/精华约国内5-6折）、青草膏/鼻通（泰国特产，送礼佳品）、榴莲干/芒果干（食品类不免税但便宜）、Lee/Levi\'s牛仔裤（约国内6-7折）。</p>
+                    <p><strong>免税 vs 退税：</strong>Kingpower白标商品直接免去关税（比退税划算），蓝标商品需退税。</p>
+                    <p style="color:var(--ocean);">💡 市区 Kingpower 提供免费送机服务，购物满一定金额即可预约，省了送机车费！</p>
+                    <h4 style="color:var(--d5);margin:15px 0 10px;">✈️ 机场流程</h4>
+                    <p><strong>提前到达：</strong>至少提前2小时到达机场。国际航班建议提前2.5小时。</p>
+                    <p><strong>退税流程：</strong>① 到机场后先去海关柜台（VAT Refund）盖章（出示PP10表+商品+护照）→ ② 正常办理值机+托运 → ③ 过安检 → ④ 到退税窗口领钱（泰铢现金）。</p>
+                    <p style="color:#e74c3c;"><strong>⚠ 注意：</strong>液体＞100ml必须托运！免税品密封袋在到达最终目的地前不要拆！</p>
+                    <p><strong>Kingpower机场提货：</strong>过安检后按指示牌到Kingpower提货柜台，出示提货单+护照+登机牌即可。建议预留15-20分钟排队时间。</p>
+                    <h4 style="color:var(--d5);margin:15px 0 10px;">🍜 最后一餐推荐</h4>
+                    <p>如果时间充裕，普吉镇顺路推荐：Raya Restaurant（正宗泰南菜，人均300-500铢，必点蟹肉咖喱和红烧肉）或 Tu Kab Khao（米其林必比登推荐，普吉镇老宅改建，人均400-600铢）。</p>
+                    <p>时间紧也可以在机场吃：普吉机场国内/国际出发区都有泰式快餐，约150-300铢/份。</p>
+                </div></div>
+            </div>
+        </div>
+
+        <!-- ========== 实用贴士 ========== -->
+        <div id="tips" class="tab-content">
+            <div class="tips-card"><h3 style="margin-bottom:15px;color:var(--deep);">🛡️ 出行准备</h3>
+                <div class="tip-item"><div class="tip-icon">📄</div><div class="tip-content"><h4>证件准备</h4><p>护照（有效期6个月以上）、机票行程单、酒店确认单（卡塔尼海滩度假村）</p></div></div>
+                <div class="tip-item"><div class="tip-icon">💰</div><div class="tip-content"><h4>现金&支付</h4><p>带人民币现金去换泰铢（汇率约1:5），或带银联卡当地ATM取现。部分地方支持支付宝</p></div></div>
+                <div class="tip-item"><div class="tip-icon">📱</div><div class="tip-content"><h4>通讯</h4><p>淘宝买泰国happy卡（7天无限流量约30元），或开通国际漫游</p></div></div>
+            </div>
+            <div class="tips-card"><h3 style="margin-bottom:15px;color:var(--deep);">☀️ 热带必备</h3>
+                <div class="tip-item"><div class="tip-icon">🧴</div><div class="tip-content"><h4>防晒必备</h4><p>SPF50+防晒霜、晒后修复、墨镜、遮阳帽。泰国紫外线超强！</p></div></div>
+                <div class="tip-item"><div class="tip-icon">👗</div><div class="tip-content"><h4>衣物建议</h4><p>轻便夏装、泳衣、防晒衫、拖鞋。一套长裙/长裤（进寺庙要穿过膝裤）</p></div></div>
+                <div class="tip-item"><div class="tip-icon">💊</div><div class="tip-content"><h4>药品</h4><p>肠胃药、创可贴、防蚊液、自身常用药</p></div></div>
+            </div>
+            <div class="tips-card"><h3 style="margin-bottom:15px;color:var(--deep);">🚗 交通提示（卡塔酒店出发）</h3>
+                <div class="tip-item"><div class="tip-icon">🏍️</div><div class="tip-content"><h4>突突车</h4><p>酒店门口即可打到。短途约100-200铢，记得砍价！</p></div></div>
+                <div class="tip-item"><div class="tip-icon">🚕</div><div class="tip-content"><h4>打车</h4><p>推荐用Grab App，和滴滴类似，价格透明。卡塔到芭东约20分钟。</p></div></div>
+                <div class="tip-item"><div class="tip-icon">📍</div><div class="tip-content"><h4>常用车程参考</h4><p>卡塔→卡伦10分钟 · 卡塔→芭东20分钟 · 卡塔→普吉镇30分钟 · 卡塔→机场1小时</p></div></div>
+            </div>
+            <div class="tips-card"><h3 style="margin-bottom:15px;color:var(--deep);">💡 实用Tips</h3>
+                <div class="tip-item"><div class="tip-icon">⏰</div><div class="tip-content"><h4>时差</h4><p>泰国比中国慢1小时（北京时间9点 = 泰国时间8点）</p></div></div>
+                <div class="tip-item"><div class="tip-icon">🔌</div><div class="tip-content"><h4>电压</h4><p>泰国电压220V，和中国一样，插头也是两脚扁插</p></div></div>
+                <div class="tip-item"><div class="tip-icon">🙏</div><div class="tip-content"><h4>礼仪</h4><p>尊重当地文化：不要摸别人的头、不要用脚指人。进入寺庙要脱鞋</p></div></div>
+                <div class="tip-item"><div class="tip-icon">☎️</div><div class="tip-content"><h4>紧急电话</h4><p>泰国报警电话：191；旅游警察：1155；急救电话：1669</p></div></div>
+            </div>
+            <h3 style="margin-top:30px;margin-bottom:15px;color:var(--deep);font-size:1.2rem;">📚 更多实用攻略</h3>
+            <div class="collapsible" onclick="toggleCollapse(this)"><div class="collapsible-header"><span>🛂 签证与入境</span><span class="arrow">▼</span></div><div class="collapsible-content"><div class="collapsible-inner"><p>✅ <strong>免签政策：</strong>2024年3月起，泰国对中国公民永久免签，停留不超过30天。</p><p>📋 <strong>入境携带：</strong>护照（有效期6个月以上）、往返机票行程单（建议打印）、酒店预订确认单（建议打印）、建议携带等值20,000泰铢现金（抽查，极少查但建议备着）</p><p style="margin-top:8px;color:var(--ocean);">💡 入境卡已取消（电子化），无需填写纸质入境卡</p></div></div></div>
+            <div class="collapsible" onclick="toggleCollapse(this)"><div class="collapsible-header"><span>💱 货币与支付</span><span class="arrow">▼</span></div><div class="collapsible-content"><div class="collapsible-inner"><p>📊 <strong>汇率参考：</strong>1人民币 ≈ 4.8-5.0泰铢（以实时汇率为准）</p><p>🏦 <strong>换汇建议：</strong>国内换少量（够打车和第一餐即可）；到普吉后用银联卡ATM取现汇率更好；<strong>SuperRich</strong> 换汇点汇率最优（普吉镇和芭东都有门店）</p><p>📱 <strong>电子支付：</strong>7-11、部分商场、部分餐厅支持支付宝/微信</p><p>💵 <strong>小费文化：</strong>泰国非强制给小费。高档餐厅找零可留20-50铢，按摩给50-100铢以示感谢</p></div></div></div>
+            <div class="collapsible" onclick="toggleCollapse(this)"><div class="collapsible-header"><span>🌦️ 6月天气与穿搭</span><span class="arrow">▼</span></div><div class="collapsible-content"><div class="collapsible-inner"><p>🌧️ <strong>6月雨季特点：</strong>不是整天下雨！通常午后阵雨1-2小时，其他时间晴好。</p><p>🌡️ <strong>气温：</strong>28-33°C，湿度高，体感闷热。</p><p>👕 <strong>穿搭建议：</strong>速干T恤、短裤、凉鞋/拖鞋为主；备一件薄外套（商场空调超猛！）；带一把折叠伞</p><p>🧴 <strong>防晒：</strong>SPF50+ PA++++，每2小时补涂，下水后必须补涂！</p><p>🦟 <strong>防蚊：</strong>泰国7-11买 <strong>Soffell 驱蚊液</strong>（粉色瓶子），效果最好。</p></div></div></div>
+            <div class="collapsible" onclick="toggleCollapse(this)"><div class="collapsible-header"><span>🗣️ 常用泰语速查</span><span class="arrow">▼</span></div><div class="collapsible-content"><div class="collapsible-inner"><table class="tips-table"><thead><tr><th>泰语</th><th>发音</th><th>中文</th></tr></thead><tbody><tr><td>สวัสดี</td><td>萨瓦迪卡</td><td>你好</td></tr><tr><td>ขอบคุณ</td><td>扩坤卡</td><td>谢谢</td></tr><tr><td>เท่าไหร่</td><td>淘莱</td><td>多少钱</td></tr><tr><td>ลดราคาได้ไหม</td><td>罗卡代麦</td><td>能便宜吗</td></tr><tr><td>อร่อย</td><td>阿罗伊</td><td>好吃</td></tr><tr><td>ไป...</td><td>拜...</td><td>去...</td></tr><tr><td>ห้องน้ำ</td><td>洪南</td><td>洗手间</td></tr><tr><td>ตรวจสอบบิล</td><td>德瓦索宾</td><td>买单/结账</td></tr></tbody></table></div></div></div>
+            <div class="collapsible" onclick="toggleCollapse(this)"><div class="collapsible-header"><span>🆘 紧急联系信息</span><span class="arrow">▼</span></div><div class="collapsible-content"><div class="collapsible-inner"><p>🇨🇳 <strong>中国驻普吉领事办公室：</strong>+66-76-304-180</p><p>👮 <strong>泰国旅游警察（中英文服务）：</strong>1155</p><p>🚑 <strong>急救：</strong>1669</p><p>🚔 <strong>报警：</strong>191</p><p>✈️ <strong>普吉国际机场：</strong>+66-76-351-122</p><p style="margin-top:10px;color:var(--ocean);">📱 <strong>必备App：</strong>Grab（泰国版滴滴），提前下载并注册！</p></div></div></div>
+            <div class="collapsible" onclick="toggleCollapse(this)"><div class="collapsible-header"><span>🍜 普吉美食推荐</span><span class="arrow">▼</span></div><div class="collapsible-content"><div class="collapsible-inner"><p>🍲 <strong>冬阴功汤 (Tom Yum Goong)</strong> — 推荐：普吉镇 Raya Restaurant</p><p>🍛 <strong>绿咖喱鸡 (Gaeng Keow Wan Gai)</strong> — 各处餐厅都有，每家风味不同</p><p>🥭 <strong>芒果糯米饭 (Khao Niao Mamuang)</strong> — 夜市必点！香甜软糯</p><p>🍝 <strong>泰式炒河粉 (Pad Thai)</strong> — 街头随处可见，最地道的泰味</p><p>🍦 <strong>椰子冰淇淋</strong> — 卡塔/卡伦海滩路边摊，清凉解暑</p><p>🧋 <strong>泰式奶茶 (Cha Yen)</strong> — 7-11也有，但现做的更好喝！</p></div></div></div>
+            <div class="collapsible" onclick="toggleCollapse(this)"><div class="collapsible-header"><span>🛍️ 免税店购物指南</span><span class="arrow">▼</span></div><div class="collapsible-content"><div class="collapsible-inner"><p>🏬 <strong>Kingpower 普吉店：</strong>市区店比机场店大，品牌更全。</p><p>🔄 <strong>购物流程：</strong>到店注册 → 选商品 → 机场提货（市区店购买需机场提货）</p><p>🔥 <strong>热门推荐：</strong>欧莱雅（泰国全球最便宜！）· 青草膏、鼻通 · 鱿鱼丝、榴莲干</p><p>🚐 <strong>免费送机：</strong>市区 Kingpower 提供免费送机服务（需提前预约）</p><p style="margin-top:8px;color:var(--ocean);">💡 退税：同一商场单日消费满2,000铢可退税，记得拿 PP10 表格！</p></div></div></div>
+        </div>
+    </div>
+
+    <button id="back-to-top" title="回到顶部">↑</button>
+
+    <div class="nav-bottom">
+        <button class="active" data-tab="itinerary"><span class="icon">🏖️</span><span>行程</span></button>
+        <button data-tab="map-tab"><span class="icon">🗺️</span><span>地图</span></button>
+        <button data-tab="budget"><span class="icon">💰</span><span>预算</span></button>
+        <button data-tab="kinn"><span class="icon">💕</span><span>打卡</span></button>
+        <button data-tab="guide"><span class="icon">📖</span><span>攻略</span></button>
+        <button data-tab="tips"><span class="icon">📝</span><span>贴士</span></button>
+    </div>
+
+    <footer>
+        <p>用心制作的普吉岛旅行手册</p>
+        <p>愿你们拥有最美的端午回忆 <span class="heart">💕</span></p>
+    </footer>
+
+    <script>
+        var overviewMap, currentPolylines = [], allMarkers = [];
+        var directionArrowMarkers = [];
+        var dayRouteMarkers = {};
+
+        var locations = {
+            airport:     { lat: 8.1119, lng: 98.3169, title: '普吉国际机场', day: 'D1' },
+            kataHotel:   { lat: 7.8160, lng: 98.2980, title: '卡塔尼海滩度假村', day: 'hotel' },
+            kataBeach:   { lat: 7.8167, lng: 98.2967, title: '卡塔海滩', day: 'day2' },
+            kataMarket:  { lat: 7.8180, lng: 98.2980, title: '卡塔夜市', day: 'D1' },
+            karon:       { lat: 7.8500, lng: 98.2800, title: '卡伦海滩', day: 'day2' },
+            viewpoint:   { lat: 7.8350, lng: 98.3050, title: '卡伦观景台', day: 'day2' },
+            cliffRest:   { lat: 7.8470, lng: 98.2930, title: '悬崖餐厅', day: 'day2' },
+            phuketTown:  { lat: 7.8806, lng: 98.3922, title: '普吉镇老街', day: 'day3' },
+            rangsit:     { lat: 7.8820, lng: 98.3900, title: 'Rangsit Coffee', day: 'day3' },
+            jungceylon:  { lat: 7.8947, lng: 98.2975, title: '江西冷购物中心', day: 'day3' },
+            patongBeach: { lat: 7.8965, lng: 98.2965, title: '芭东海滩', day: 'day3' },
+            bangla:      { lat: 7.8960, lng: 98.2950, title: '芭东酒吧街', day: 'day3' },
+            sundayMarket:{ lat: 7.8810, lng: 98.3910, title: '周日步行街', day: 'day4' },
+            kingpower:   { lat: 7.8900, lng: 98.3600, title: 'Kingpower免税店', day: 'D5' }
+        };
+
+        var dayColors = {
+            'D1': '#E8836E', 'day1': '#E8836E',
+            'day2': '#D4A574',
+            'day3': '#5B9BD5',
+            'day4': '#8B7E74',
+            'D5': '#1A3A4A', 'day5': '#1A3A4A',
+            'hotel': '#5B9BD5'
+        };
+
+        function gmLink(lat, lng) {
+            return '<a href="https://www.google.com/maps?q=' + lat + ',' + lng + '" target="_blank" rel="noopener" style="color:#4285F4;text-decoration:underline;">在 Google 地图中打开</a>';
+        }
+
+        // ===== 互动地图 =====
+        function initOverviewMap() {
+            var el = document.getElementById('overview-map');
+            if (!el) return;
+            overviewMap = L.map('overview-map', { zoomControl: false, scrollWheelZoom: true, zoomSnap: 0.5, zoomDelta: 0.5 }).setView([7.85, 98.33], 11);
+            L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', { attribution: '© OpenStreetMap contributors' }).addTo(overviewMap);
+            // Custom zoom buttons
+            document.getElementById('zoom-in-btn').onclick = function() { overviewMap.zoomIn(); };
+            document.getElementById('zoom-out-btn').onclick = function() { overviewMap.zoomOut(); };
+            showAllOverview();
+        }
+
+        function clearMapLayers() {
+            currentPolylines.forEach(function(p) { overviewMap.removeLayer(p); });
+            currentPolylines = [];
+            allMarkers.forEach(function(m) { overviewMap.removeLayer(m); });
+            allMarkers = [];
+            clearDirectionArrows();
+        }
+
+        function clearDirectionArrows() {
+            directionArrowMarkers.forEach(function(m) { overviewMap.removeLayer(m); });
+            directionArrowMarkers = [];
+        }
+
+        function addDirectionArrows(polyline, color) {
+            var latlngs = polyline.getLatLngs();
+            for (var i = 0; i < latlngs.length - 1; i++) {
+                var p1 = latlngs[i], p2 = latlngs[i + 1];
+                var midLat = (p1.lat + p2.lat) / 2, midLng = (p1.lng + p2.lng) / 2;
+                var angle = Math.atan2(p2.lng - p1.lng, p2.lat - p1.lat) * 180 / Math.PI;
+                var arrowIcon = L.divIcon({
+                    html: '<div style="position:relative;width:12px;height:12px;"><div style="position:absolute;top:0;left:0;width:0;height:0;border-left:6px solid transparent;border-right:6px solid transparent;border-bottom:12px solid ' + color + ';opacity:0.7;transform:rotate(' + angle + 'deg);transform-origin:center bottom;"></div></div>',
+                    iconSize: [12, 12], iconAnchor: [6, 6], className: ''
+                });
+                var marker = L.marker([midLat, midLng], { icon: arrowIcon, interactive: false }).addTo(overviewMap);
+                directionArrowMarkers.push(marker);
+            }
+        }
+
+        function addMarker(lat, lng, title, dayLabel, color, isStart, isEnd) {
+            var icon;
+            if (isStart) {
+                icon = L.divIcon({ html: '<div style="background:#2ecc71;color:#fff;width:28px;height:28px;border-radius:50% 50% 50% 0;display:flex;align-items:center;justify-content:center;font-size:13px;border:2px solid #fff;box-shadow:0 2px 6px rgba(0,0,0,0.3);transform:rotate(-45deg);"><span style="transform:rotate(45deg);">🚩</span></div>', iconSize: [28,28], iconAnchor: [14,14], popupAnchor: [0,-14] });
+            } else if (isEnd) {
+                icon = L.divIcon({ html: '<div style="background:#e74c3c;color:#fff;width:28px;height:28px;border-radius:50% 50% 0 50%;display:flex;align-items:center;justify-content:center;font-size:13px;border:2px solid #fff;box-shadow:0 2px 6px rgba(0,0,0,0.3);transform:rotate(45deg);"><span style="transform:rotate(-45deg);">🏁</span></div>', iconSize: [28,28], iconAnchor: [14,14], popupAnchor: [0,-14] });
+            } else {
+                icon = L.divIcon({ html: '<div style="background:' + color + ';color:#fff;width:22px;height:22px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:11px;border:2px solid #fff;box-shadow:0 1px 4px rgba(0,0,0,0.3);">●</div>', iconSize: [22,22], iconAnchor: [11,11], popupAnchor: [0,-12] });
+            }
+            var marker = L.marker([lat, lng], { icon: icon }).addTo(overviewMap);
+            marker.bindPopup('<strong>' + title + '</strong><br>' + dayLabel + '<br>' + gmLink(lat, lng));
+            allMarkers.push(marker);
+            return marker;
+        }
+
+        function showAllOverview() {
+            clearMapLayers();
+            dayRouteMarkers = {};
+            var boundsArr = [];
+            Object.values(locations).forEach(function(loc) {
+                var color = dayColors[loc.day] || '#5B9BD5';
+                var icon = L.divIcon({ html: '<div style="background:' + color + ';color:#fff;width:22px;height:22px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:11px;border:2px solid #fff;box-shadow:0 1px 4px rgba(0,0,0,0.3);">●</div>', iconSize: [22,22], iconAnchor: [11,11], popupAnchor: [0,-12] });
+                var m = L.marker([loc.lat, loc.lng], { icon: icon }).addTo(overviewMap);
+                m.bindPopup('<strong>' + loc.title + '</strong><br>' + (loc.day === 'hotel' ? '卡塔酒店' : loc.day.toUpperCase()) + '<br>' + gmLink(loc.lat, loc.lng));
+                allMarkers.push(m);
+                boundsArr.push([loc.lat, loc.lng]);
+            });
+            if (boundsArr.length > 0) overviewMap.fitBounds(L.latLngBounds(boundsArr), { padding: [30,30] });
+            renderRouteStrip('all');
+        }
+
+        function showDayRoute(dayNum) {
+            clearMapLayers();
+            var routes = {
+                1: { points: [
+                    { lat: 8.1119, lng: 98.3169, title: '普吉国际机场' },
+                    { lat: 7.8160, lng: 98.2980, title: '卡塔尼海滩度假村' }
+                ], color: '#E8836E', dayLabel: 'Day1 抵达' },
+                2: { points: [
+                    { lat: 7.8160, lng: 98.2980, title: '卡塔酒店出发' },
+                    { lat: 7.8167, lng: 98.2967, title: '卡塔海滩' },
+                    { lat: 7.8350, lng: 98.3050, title: '卡伦观景台' },
+                    { lat: 7.8470, lng: 98.2930, title: '悬崖餐厅' },
+                    { lat: 7.8160, lng: 98.2980, title: '卡塔酒店SPA' },
+                    { lat: 7.8167, lng: 98.2967, title: '卡塔海滩日落' },
+                    { lat: 7.8180, lng: 98.2980, title: '卡塔夜市' }
+                ], color: '#D4A574', dayLabel: 'Day2 海滩' },
+                3: { points: [
+                    { lat: 7.8160, lng: 98.2980, title: '卡塔酒店出发' },
+                    { lat: 7.8806, lng: 98.3922, title: '普吉镇老街' },
+                    { lat: 7.8820, lng: 98.3900, title: 'Rangsit Coffee' },
+                    { lat: 7.8947, lng: 98.2975, title: '江西冷购物中心' },
+                    { lat: 7.8965, lng: 98.2965, title: '芭东海滩' },
+                    { lat: 7.8960, lng: 98.2950, title: '芭东酒吧街' },
+                    { lat: 7.8160, lng: 98.2980, title: '返回卡塔酒店' }
+                ], color: '#5B9BD5', dayLabel: 'Day3 追星' },
+                4: { points: [
+                    { lat: 7.8160, lng: 98.2980, title: '卡塔酒店出发' },
+                    { lat: 7.8806, lng: 98.3922, title: '普吉镇' },
+                    { lat: 7.8810, lng: 98.3910, title: '周日步行街' },
+                    { lat: 7.8160, lng: 98.2980, title: '返回卡塔酒店' }
+                ], color: '#8B7E74', dayLabel: 'Day4 周日' },
+                5: { points: [
+                    { lat: 7.8160, lng: 98.2980, title: '卡塔酒店出发' },
+                    { lat: 7.8900, lng: 98.3600, title: 'Kingpower免税店' },
+                    { lat: 7.8806, lng: 98.3922, title: '普吉镇晚餐' },
+                    { lat: 8.1119, lng: 98.3169, title: '普吉国际机场' }
+                ], color: '#1A3A4A', dayLabel: 'Day5 返程' }
+            };
+            var dayData = routes[dayNum];
+            if (!dayData) return;
+            var coords = dayData.points.map(function(p) { return [p.lat, p.lng]; });
+            var polyline = L.polyline(coords, { color: dayData.color, weight: 5, opacity: 0.8 }).addTo(overviewMap);
+            currentPolylines.push(polyline);
+            addDirectionArrows(polyline, dayData.color);
+            dayData.points.forEach(function(p, i) {
+                var isStart = (i === 0), isEnd = (i === dayData.points.length - 1);
+                var m = addMarker(p.lat, p.lng, p.title, dayData.dayLabel, dayData.color, isStart, isEnd);
+                if (!dayRouteMarkers[dayNum]) dayRouteMarkers[dayNum] = [];
+                dayRouteMarkers[dayNum][i] = m;
+            });
+            overviewMap.fitBounds(L.latLngBounds(coords), { padding: [30,30] });
+            renderRouteStrip(dayNum);
+        }
+
+        // ===== 路线条数据 =====
+        var routeStripData = {
+            1: { points: [{label:'机场', lat:8.1119, lng:98.3169}, {label:'卡塔尼海滩度假村', lat:7.8160, lng:98.2980}], color: '#E8836E' },
+            2: { points: [{label:'卡塔酒店', lat:7.8160, lng:98.2980}, {label:'卡塔海滩', lat:7.8167, lng:98.2967}, {label:'卡伦观景台', lat:7.8350, lng:98.3050}, {label:'悬崖餐厅', lat:7.8470, lng:98.2930}, {label:'SPA', lat:7.8160, lng:98.2980}, {label:'卡塔海滩', lat:7.8167, lng:98.2967}, {label:'卡塔夜市', lat:7.8180, lng:98.2980}], color: '#D4A574' },
+            3: { points: [{label:'卡塔酒店', lat:7.8160, lng:98.2980}, {label:'普吉镇老街', lat:7.8806, lng:98.3922}, {label:'Rangsit Coffee', lat:7.8820, lng:98.3900}, {label:'江西冷', lat:7.8947, lng:98.2975}, {label:'芭东海滩', lat:7.8965, lng:98.2965}, {label:'酒吧街', lat:7.8960, lng:98.2950}, {label:'卡塔酒店', lat:7.8160, lng:98.2980}], color: '#5B9BD5' },
+            4: { points: [{label:'卡塔酒店', lat:7.8160, lng:98.2980}, {label:'普吉镇', lat:7.8806, lng:98.3922}, {label:'周日步行街', lat:7.8810, lng:98.3910}, {label:'卡塔酒店', lat:7.8160, lng:98.2980}], color: '#8B7E74' },
+            5: { points: [{label:'卡塔酒店', lat:7.8160, lng:98.2980}, {label:'Kingpower免税店', lat:7.8900, lng:98.3600}, {label:'普吉镇晚餐', lat:7.8806, lng:98.3922}, {label:'机场', lat:8.1119, lng:98.3169}], color: '#1A3A4A' }
+        };
+
+        function renderRouteStrip(dayNum) {
+            var strip = document.getElementById('map-route-strip');
+            if (!strip) return;
+            if (!dayNum || dayNum === 'all' || dayNum === 0) {
+                var html = '';
+                for (var d = 1; d <= 5; d++) {
+                    var data = routeStripData[d];
+                    if (!data) continue;
+                    html += '<span class="rs-day-label" style="background:' + data.color + '">D'+d+'</span>';
+                    for (var i = 0; i < data.points.length; i++) {
+                        html += '<span class="rs-loc" data-day="' + d + '" data-idx="' + i + '">' + data.points[i].label + '</span>';
+                        if (i < data.points.length - 1) html += '<span class="rs-arrow">→</span>';
+                    }
+                    if (d < 5) html += '<span style="flex-shrink:0;color:#aaa;margin:0 3px;">|</span>';
+                }
+                strip.innerHTML = html;
+                bindRouteStripClicks(strip);
+                return;
+            }
+            var data = routeStripData[dayNum];
+            if (!data) { strip.innerHTML = ''; return; }
+            var html = '<span class="rs-day-label" style="background:' + data.color + '">D'+dayNum+'</span>';
+            for (var i = 0; i < data.points.length; i++) {
+                html += '<span class="rs-loc" data-day="' + dayNum + '" data-idx="' + i + '">' + data.points[i].label + '</span>';
+                if (i < data.points.length - 1) html += '<span class="rs-arrow">→</span>';
+            }
+            strip.innerHTML = html;
+            bindRouteStripClicks(strip);
+        }
+
+        function bindRouteStripClicks(strip) {
+            strip.querySelectorAll('.rs-loc').forEach(function(el) {
+                el.addEventListener('click', function() {
+                    var dayNum = parseInt(this.dataset.day);
+                    var idx = parseInt(this.dataset.idx);
+                    var data = routeStripData[dayNum];
+                    if (!data || !overviewMap) return;
+                    var pt = data.points[idx];
+                    overviewMap.setView([pt.lat, pt.lng], 15, { animate: false });
+                    // Try to find and open the corresponding marker's popup
+                    setTimeout(function() {
+                        var markers = dayRouteMarkers[dayNum];
+                        if (markers && markers[idx]) {
+                            markers[idx].openPopup();
+                        }
+                    }, 300);
+                });
+            });
+        }
+
+        // ===== 地图天切换 =====
+        document.querySelectorAll('.map-sub-nav-btn').forEach(function(btn) {
+            btn.addEventListener('click', function() {
+                document.querySelectorAll('.map-sub-nav-btn').forEach(function(b) { b.classList.remove('active-map'); });
+                this.classList.add('active-map');
+                var day = this.dataset.mapDay;
+                if (day === 'all') showAllOverview();
+                else showDayRoute(parseInt(day));
+            });
+        });
+
+        // ===== 行程天切换 =====
+        function switchDay(dayNum) {
+            document.querySelectorAll('.sub-nav-btn').forEach(function(btn) {
+                btn.classList.remove('active-sub');
+                if (btn.dataset.day == dayNum) btn.classList.add('active-sub');
+            });
+            var cards = document.querySelectorAll('#itinerary .day-card[data-day]');
+            cards.forEach(function(card) {
+                var d = parseInt(card.dataset.day);
+                if (d === dayNum) {
+                    card.classList.remove('hidden-day');
+                    card.style.animation = 'dayFadeIn 0.4s ease';
+                    if (!card.classList.contains('visible')) card.classList.add('visible');
+                } else if (d > 0) {
+                    card.classList.add('hidden-day');
+                }
+            });
+            // Update progress bar
+            var pb = document.querySelector('.progress-bar-fill');
+            if (pb) pb.style.width = (dayNum * 20) + '%';
+            // Invalidate mini maps
+            setTimeout(function() {
+                Object.values(dayMiniMaps).forEach(function(m) { m.invalidateSize(); });
+            }, 100);
+        }
+
+        document.querySelectorAll('.sub-nav-btn').forEach(function(btn) {
+            btn.addEventListener('click', function() { switchDay(parseInt(this.dataset.day)); });
+        });
+
+        // ===== Tab 切换 =====
+        function switchTab(tabId) {
+            document.querySelectorAll('.nav-bottom button').forEach(function(b) { b.classList.remove('active'); });
+            document.querySelectorAll('.tab-content').forEach(function(c) { c.classList.remove('active'); });
+            var target = document.getElementById(tabId);
+            if (target) target.classList.add('active');
+            var bottomBtn = document.querySelector('.nav-bottom button[data-tab="' + tabId + '"]');
+            if (bottomBtn) bottomBtn.classList.add('active');
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+            if (tabId === 'map-tab') {
+                setTimeout(function() {
+                    if (overviewMap) {
+                        overviewMap.invalidateSize();
+                    }
+                }, 200);
+            }
+            if (tabId === 'itinerary') {
+                var activeDayBtn = document.querySelector('.sub-nav-btn.active-sub');
+                if (activeDayBtn) switchDay(parseInt(activeDayBtn.dataset.day));
+                else switchDay(1);
+            }
+        }
+
+        document.querySelectorAll('.nav-bottom button').forEach(function(btn) {
+            btn.addEventListener('click', function() { switchTab(this.dataset.tab); });
+        });
+
+        function toggleCollapse(el) { el.classList.toggle('open'); }
+
+        var backToTopBtn = document.getElementById('back-to-top');
+        window.addEventListener('scroll', function() {
+            if (window.scrollY > 300) backToTopBtn.classList.add('show');
+            else backToTopBtn.classList.remove('show');
+        });
+        backToTopBtn.addEventListener('click', function() { window.scrollTo({ top: 0, behavior: 'smooth' }); });
+
+        // ===== Day mini maps =====
+        var dayMiniMaps = {};
+        var dayMiniMarkers = {};
+
+        function initDayMiniMap(dayNum, mapId, routePoints) {
+            var el = document.getElementById(mapId);
+            if (!el) return;
+            var miniMap = L.map(mapId, {
+                zoomControl: false, dragging: true, scrollWheelZoom: false,
+                doubleClickZoom: true, attributionControl: false
+            }).setView([7.85, 98.33], 12);
+            L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', { attribution: '© OSM' }).addTo(miniMap);
+            dayMiniMaps[dayNum] = miniMap;
+            dayMiniMarkers[dayNum] = {};
+
+            var coords = routePoints.map(function(p) { return [p.lat, p.lng]; });
+            var color = routePoints[0].color || '#5B9BD5';
+            L.polyline(coords, { color: color, weight: 3, opacity: 0.7 }).addTo(miniMap);
+
+            // Direction arrows
+            for (var i = 0; i < coords.length - 1; i++) {
+                var p1 = coords[i], p2 = coords[i + 1];
+                var midLat = (p1[0] + p2[0]) / 2, midLng = (p1[1] + p2[1]) / 2;
+                var angle = Math.atan2(p2[1] - p1[1], p2[0] - p1[0]) * 180 / Math.PI;
+                var arrowIcon = L.divIcon({
+                    html: '<div style="position:relative;width:10px;height:10px;"><div style="position:absolute;top:0;left:0;width:0;height:0;border-left:5px solid transparent;border-right:5px solid transparent;border-bottom:10px solid ' + color + ';opacity:0.6;transform:rotate(' + angle + 'deg);transform-origin:center bottom;"></div></div>',
+                    iconSize: [10, 10], iconAnchor: [5, 5], className: ''
+                });
+                L.marker([midLat, midLng], { icon: arrowIcon, interactive: false }).addTo(miniMap);
+            }
+
+            routePoints.forEach(function(p, idx) {
+                var markerColor = color;
+                var markerHtml = '<div style="background:' + markerColor + ';color:#fff;width:20px;height:20px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:10px;font-weight:700;border:2px solid #fff;box-shadow:0 1px 3px rgba(0,0,0,0.25);">' + (idx + 1) + '</div>';
+                var iconSize = [20, 20], iconAnchor = [10, 10];
+                if (idx === 0) {
+                    markerHtml = '<div style="background:#27ae60;color:#fff;width:24px;height:24px;border-radius:3px 50% 50% 50%;display:flex;align-items:center;justify-content:center;font-size:13px;border:2px solid #fff;box-shadow:0 2px 5px rgba(0,0,0,0.25);">🚩</div>';
+                    iconSize = [24, 24]; iconAnchor = [6, 22];
+                } else if (idx === routePoints.length - 1) {
+                    markerHtml = '<div style="background:#e74c3c;color:#fff;width:24px;height:24px;border-radius:50% 50% 3px 50%;display:flex;align-items:center;justify-content:center;font-size:13px;border:2px solid #fff;box-shadow:0 2px 5px rgba(0,0,0,0.25);">🏁</div>';
+                    iconSize = [24, 24]; iconAnchor = [6, 22];
+                }
+                var icon = L.divIcon({ html: markerHtml, iconSize: iconSize, iconAnchor: iconAnchor, popupAnchor: [0, -14] });
+                var marker = L.marker([p.lat, p.lng], { icon: icon }).addTo(miniMap);
+                marker.bindPopup('<strong>' + p.title + '</strong><br><a href="https://www.google.com/maps?q=' + p.lat + ',' + p.lng + '" target="_blank" rel="noopener">Google Maps</a>');
+                dayMiniMarkers[dayNum][p.key || ('m' + idx)] = marker;
+            });
+            miniMap.fitBounds(L.latLngBounds(coords), { padding: [20, 20] });
+        }
+
+        // ===== Timeline click to map =====
+        function setupTimelineClicks() {
+            document.querySelectorAll('.timeline-item[data-lat]').forEach(function(item) {
+                item.addEventListener('click', function(e) {
+                    var lat = parseFloat(this.dataset.lat);
+                    var lng = parseFloat(this.dataset.lng);
+                    var markerKey = this.dataset.marker;
+                    if (!lat || !lng) return;
+                    var dayCard = this.closest('.day-card');
+                    var dayMapEl = dayCard ? dayCard.querySelector('.day-route-map') : null;
+                    if (!dayMapEl) return;
+                    dayMapEl.scrollIntoView({ behavior: 'smooth', block: 'center' });
+                    var dayNum = null;
+                    if (dayMapEl.id === 'd1-mini-map') dayNum = 1;
+                    else if (dayMapEl.id === 'd2-mini-map') dayNum = 2;
+                    else if (dayMapEl.id === 'd3-mini-map') dayNum = 3;
+                    else if (dayMapEl.id === 'd4-mini-map') dayNum = 4;
+                    else if (dayMapEl.id === 'd5-mini-map') dayNum = 5;
+                    if (!dayNum) return;
+                    var miniMap = dayMiniMaps[dayNum];
+                    if (!miniMap) return;
+                    setTimeout(function() {
+                        miniMap.invalidateSize();
+                        var targetZoom = miniMap.getZoom() + 2;
+                        if (targetZoom > 18) targetZoom = 18;
+                        miniMap.flyTo([lat, lng], targetZoom, { duration: 0.8 });
+                        var markers = dayMiniMarkers[dayNum];
+                        if (markers && markers[markerKey]) {
+                            setTimeout(function() { markers[markerKey].openPopup(); }, 900);
+                        }
+                    }, 400);
+                });
+            });
+        }
+
+        document.addEventListener('DOMContentLoaded', function() {
+            initOverviewMap();
+            switchDay(1);
+
+            // Init day mini maps
+            initDayMiniMap(1, 'd1-mini-map', [
+                { lat: 8.1119, lng: 98.3169, title: '普吉国际机场', key: 'airport', color: '#E8836E' },
+                { lat: 7.8160, lng: 98.2980, title: '卡塔尼海滩度假村', key: 'hotel', color: '#E8836E' }
+            ]);
+            initDayMiniMap(2, 'd2-mini-map', [
+                { lat: 7.8160, lng: 98.2980, title: '卡塔酒店出发', key: 'hotel', color: '#D4A574' },
+                { lat: 7.8167, lng: 98.2967, title: '卡塔海滩', key: 'kataBeach', color: '#D4A574' },
+                { lat: 7.8350, lng: 98.3050, title: '卡伦观景台', key: 'viewpoint', color: '#D4A574' },
+                { lat: 7.8470, lng: 98.2930, title: '悬崖餐厅', key: 'cliff', color: '#D4A574' },
+                { lat: 7.8160, lng: 98.2980, title: '卡塔酒店SPA', key: 'spa', color: '#D4A574' },
+                { lat: 7.8167, lng: 98.2967, title: '卡塔海滩日落', key: 'kataSunset', color: '#D4A574' },
+                { lat: 7.8180, lng: 98.2980, title: '卡塔夜市', key: 'kataMarket', color: '#D4A574' }
+            ]);
+            initDayMiniMap(3, 'd3-mini-map', [
+                { lat: 7.8160, lng: 98.2980, title: '卡塔酒店出发', key: 'hotel', color: '#5B9BD5' },
+                { lat: 7.8806, lng: 98.3922, title: '普吉镇老街', key: 'phuketTown', color: '#5B9BD5' },
+                { lat: 7.8820, lng: 98.3900, title: 'Rangsit Coffee', key: 'rangsit', color: '#5B9BD5' },
+                { lat: 7.8947, lng: 98.2975, title: '江西冷购物中心', key: 'jungceylon', color: '#5B9BD5' },
+                { lat: 7.8965, lng: 98.2965, title: '芭东海滩', key: 'patongBeach', color: '#5B9BD5' },
+                { lat: 7.8960, lng: 98.2950, title: '芭东酒吧街', key: 'bangla', color: '#5B9BD5' },
+                { lat: 7.8160, lng: 98.2980, title: '返回卡塔酒店', key: 'retHotel', color: '#5B9BD5' }
+            ]);
+            initDayMiniMap(4, 'd4-mini-map', [
+                { lat: 7.8160, lng: 98.2980, title: '卡塔酒店出发', key: 'hotelD4', color: '#8B7E74' },
+                { lat: 7.8806, lng: 98.3922, title: '普吉镇', key: 'phuketTownD4', color: '#8B7E74' },
+                { lat: 7.8810, lng: 98.3910, title: '周日步行街', key: 'sundayMarket', color: '#8B7E74' },
+                { lat: 7.8160, lng: 98.2980, title: '返回卡塔酒店', key: 'retHotelD4', color: '#8B7E74' }
+            ]);
+            initDayMiniMap(5, 'd5-mini-map', [
+                { lat: 7.8160, lng: 98.2980, title: '卡塔酒店出发', key: 'hotelD5', color: '#1A3A4A' },
+                { lat: 7.8900, lng: 98.3600, title: 'Kingpower免税店', key: 'kingpower', color: '#1A3A4A' },
+                { lat: 7.8806, lng: 98.3922, title: '普吉镇晚餐', key: 'dinnerD5', color: '#1A3A4A' },
+                { lat: 8.1119, lng: 98.3169, title: '普吉国际机场', key: 'airportD5', color: '#1A3A4A' }
+            ]);
+
+            setupTimelineClicks();
+
+            // Invalidate mini maps when switching to itinerary tab
+            var itineraryObserver = new MutationObserver(function() {
+                Object.values(dayMiniMaps).forEach(function(m) { m.invalidateSize(); });
+            });
+            var itineraryTab = document.getElementById('itinerary');
+            if (itineraryTab) itineraryObserver.observe(itineraryTab, { attributes: true, attributeFilter: ['class'] });
+        });
+    </script>
+</body>
+</html>
